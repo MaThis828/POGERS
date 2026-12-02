@@ -56,6 +56,19 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Personensuche_filtert_nach_Name_statt_Wahlperiode()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWithJson(TestFactory.Seite(null, TestFactory.Person(247, "Rolf", "Mützenich")));
+
+            var personen = await TestFactory.DipClient(handler.CreateClient()).SuchePersonenAsync("Mützenich").ToListAsync();
+
+            Assert.Equal("247", Assert.Single(personen).Id);
+            Assert.Contains("f.person=Mützenich", handler.AngefragteUrls[0]);
+            Assert.DoesNotContain("f.wahlperiode", handler.AngefragteUrls[0]);
+        }
+
+        [Fact]
         public async Task Abgelehnter_Key_wirft_mit_Hinweis_auf_user_secrets()
         {
             var handler = new FakeHttpMessageHandler().RespondWith(HttpStatusCode.Unauthorized);

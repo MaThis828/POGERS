@@ -21,19 +21,23 @@ namespace Pogers.Infrastructure.Dip
         }
 
         public IAsyncEnumerable<PersonDto> GetPersonenAsync(int wahlperiode, CancellationToken ct = default) =>
-            HoleAlleSeitenAsync<PersonDto>("person", wahlperiode, ct);
+            HoleAlleSeitenAsync<PersonDto>("person", $"f.wahlperiode={wahlperiode}", ct);
 
         public IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(int wahlperiode, CancellationToken ct = default) =>
-            HoleAlleSeitenAsync<VorgangDto>("vorgang", wahlperiode, ct);
+            HoleAlleSeitenAsync<VorgangDto>("vorgang", $"f.wahlperiode={wahlperiode}", ct);
+
+        // Manche Abgeordnete fuehrt die DIP ohne aktuelle Wahlperiode
+        public IAsyncEnumerable<PersonDto> SuchePersonenAsync(string name, CancellationToken ct = default) =>
+            HoleAlleSeitenAsync<PersonDto>("person", $"f.person={Uri.EscapeDataString(name)}", ct);
 
         private async IAsyncEnumerable<T> HoleAlleSeitenAsync<T>(
-            string pfad, int wahlperiode, [EnumeratorCancellation] CancellationToken ct)
+            string pfad, string filter, [EnumeratorCancellation] CancellationToken ct)
         {
             string? cursor = null;
 
             while (true)
             {
-                var url = $"{_optionen.BaseUrl}/{pfad}?f.wahlperiode={wahlperiode}" +
+                var url = $"{_optionen.BaseUrl}/{pfad}?{filter}" +
                           (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}");
 
                 // Key im Header, damit er nicht in URL-Logs landet

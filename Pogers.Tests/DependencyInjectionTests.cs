@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -69,6 +70,25 @@ namespace Pogers.Tests
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IAbstimmungImportService>());
             Assert.Equal("https://dip.test/api/v1",
                 anbieter.GetRequiredService<IOptions<DipApiOptions>>().Value.BaseUrl);
+        }
+
+        [Fact]
+        public async Task AddImport_wiederholt_voruebergehende_Fehler_der_DIP()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWith(HttpStatusCode.ServiceUnavailable)
+                .RespondWithJson(TestFactory.Seite(null, TestFactory.Person(1, "Olaf", "Scholz")));
+            var konfiguration = Konfiguration();
+            using var anbieter = Baue(d =>
+            {
+                d.AddPersistence(konfiguration).AddImport(konfiguration);
+                d.AddHttpClient<IDipApiClient, DipApiClient>().ConfigurePrimaryHttpMessageHandler(() => handler);
+            });
+
+            var personen = await anbieter.GetRequiredService<IDipApiClient>().GetPersonenAsync(21).ToListAsync();
+
+            Assert.Single(personen);
+            Assert.Equal(2, handler.AngefragteUrls.Count);
         }
 
         [Fact]

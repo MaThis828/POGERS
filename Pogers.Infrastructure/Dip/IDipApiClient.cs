@@ -8,5 +8,8 @@ namespace Pogers.Infrastructure.Dip
         IAsyncEnumerable<PersonDto> GetPersonenAsync(int wahlperiode, CancellationToken ct = default);
 
         IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(int wahlperiode, CancellationToken ct = default);
+
+        /// <summary>Alle Personen zu einem Namen, unabhaengig von der Wahlperiode</summary>
+        IAsyncEnumerable<PersonDto> SuchePersonenAsync(string name, CancellationToken ct = default);
     }
 }

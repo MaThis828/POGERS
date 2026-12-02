@@ -48,14 +48,27 @@ namespace Pogers.Infrastructure
                     "dotnet user-secrets set \"DipApi:ApiKey\" \"<key>\" --project Pogers.Worker")
                 .ValidateOnStart();
 
-            dienste.AddHttpClient<IDipApiClient, DipApiClient>();
+            dienste.AddHttpClient<IDipApiClient, DipApiClient>().MitWiederholungen();
             dienste.AddScoped<IPersonImportService, PersonImportService>();
             dienste.AddScoped<IVorgangImportService, VorgangImportService>();
 
-            dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>();
+            dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>().MitWiederholungen();
             dienste.AddScoped<IAbstimmungImportService, AbstimmungImportService>();
 
             return dienste;
+        }
+
+        // Wiederholt 5xx, 408, 429 und Zeitueberschreitungen mit wachsendem Abstand.
+        // Die DIP braucht fuer grosse Seiten laenger als die Standard-10-Sekunden je Versuch.
+        private static IHttpClientBuilder MitWiederholungen(this IHttpClientBuilder client)
+        {
+            client.AddStandardResilienceHandler(o =>
+            {
+                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+                o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
+                o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(90);
+            });
+            return client;
         }
     }
 }

@@ -141,6 +141,13 @@ namespace Pogers.Tests
             }
             """;
 
+        public static async IAsyncEnumerable<T> AlsAsync<T>(this IEnumerable<T> quelle)
+        {
+            foreach (var element in quelle)
+                yield return element;
+            await Task.CompletedTask;
+        }
+
         public static async Task<List<T>> ToListAsync<T>(this IAsyncEnumerable<T> quelle)
         {
             var liste = new List<T>();

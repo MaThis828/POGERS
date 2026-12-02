@@ -28,12 +28,16 @@ namespace Pogers.Core.Matching
             _index = kandidaten.ToLookup(k => (Normalisiere(k.Nachname), Normalisiere(k.Vorname)));
 
         /// <summary>
+        /// "Heil (Peine)" wird "Heil"
+        /// </summary>
+        public static string OhneOrtszusatz(string name) => Ortszusatz.Replace(name.Trim(), string.Empty).Trim();
+
+        /// <summary>
         /// Ohne Ortszusatz, kleingeschrieben, ohne Diakritika ausser dem Trema ("Özoğuz" wird "özoguz")
         /// </summary>
         public static string Normalisiere(string name)
         {
-            var ohneOrt = Ortszusatz.Replace(name.Trim(), string.Empty).Trim();
-            var zerlegt = ohneOrt.Normalize(NormalizationForm.FormD);
+            var zerlegt = OhneOrtszusatz(name).Normalize(NormalizationForm.FormD);
 
             var aufgebaut = new StringBuilder(zerlegt.Length);
             foreach (var zeichen in zerlegt)

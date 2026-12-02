@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Pogers.Core.Entities;
 using Pogers.Core.WorkItems;
 using Pogers.Infrastructure.Bundestag;
+using Pogers.Infrastructure.Dip;
 using Pogers.Infrastructure.Services;
 
 namespace Pogers.Tests
@@ -92,10 +93,78 @@ namespace Pogers.Tests
 
             await ImportiereAsync(db, Xlsx(
                 ("SPD", "Scholz", "Olaf", "ja"),
-                ("SPD", "Mützenich", "Rolf", "ja")));
+                ("SPD", "Unbekannt", "Niemand", "ja")));
 
             using var pruef = db.NewContext();
             Assert.Equal(1, await pruef.Stimmen.CountAsync());
+        }
+
+        [Fact]
+        public async Task Fehlt_eine_Person_wird_sie_in_der_DIP_nachgeschlagen_und_angelegt()
+        {
+            using var db = await BefuellteDbAsync();
+            var dip = new FakeDip(
+                Dto(247, "Rolf", "Mützenich", "Dr. Rolf Mützenich, MdB, SPD"),
+                Dto(9999, "Hans", "Mützenich", null));
+
+            await ImportiereAsync(db, Xlsx(("SPD", "Mützenich", "Rolf", "ja")), dip: dip);
+
+            using var pruef = db.NewContext();
+            var person = await pruef.Personen.Include(p => p.Wahlperioden).ThenInclude(pw => pw.Fraktion).SingleAsync(p => p.Id == 247);
+            Assert.Equal(("Rolf", "Mützenich", "Dr."), (person.Vorname, person.Nachname, person.Titel));
+            var mitgliedschaft = Assert.Single(person.Wahlperioden);
+            Assert.Equal((21, "SPD"), (mitgliedschaft.Wahlperiode, mitgliedschaft.Fraktion!.Name));
+            Assert.Equal(VoteResult.Ja, (await pruef.Stimmen.SingleAsync()).Ergebnis);
+            Assert.False(await pruef.Personen.AnyAsync(p => p.Id == 9999));
+            Assert.Equal(new[] { "Mützenich" }, dip.Suchen);
+        }
+
+        [Fact]
+        public async Task Nachschlagen_sucht_ohne_Ortszusatz()
+        {
+            using var db = await BefuellteDbAsync();
+            var dip = new FakeDip(Dto(585, "Christian", "Stetten", null));
+
+            await ImportiereAsync(db, Xlsx(("CDU/CSU", "Stetten (Künzelsau)", "Christian", "nein")), dip: dip);
+
+            Assert.Equal(new[] { "Stetten" }, dip.Suchen);
+            using var pruef = db.NewContext();
+            Assert.Equal(585, (await pruef.Stimmen.SingleAsync()).PersonId);
+        }
+
+        [Fact]
+        public async Task Bekannte_Person_ohne_diese_Wahlperiode_bekommt_nur_die_Mitgliedschaft()
+        {
+            using var db = await BefuellteDbAsync();
+            using (var ctx = db.NewContext())
+            {
+                ctx.Personen.Add(new Person { Id = 247, Vorname = "Rolf", Nachname = "Mützenich",
+                    Wahlperioden = { new PersonWahlperiode { Wahlperiode = 20 } } });
+                await ctx.SaveChangesAsync();
+            }
+
+            await ImportiereAsync(db, Xlsx(("SPD", "Mützenich", "Rolf", "ja")),
+                dip: new FakeDip(Dto(247, "Rolf", "Mützenich", null)));
+
+            using var pruef = db.NewContext();
+            Assert.Equal(new[] { 20, 21 },
+                await pruef.PersonWahlperioden.Where(pw => pw.PersonId == 247).Select(pw => pw.Wahlperiode).OrderBy(w => w).ToListAsync());
+            Assert.Equal(247, (await pruef.Stimmen.SingleAsync()).PersonId);
+        }
+
+        [Fact]
+        public async Task Mehrdeutige_DIP_Treffer_werden_nicht_angelegt()
+        {
+            using var db = await BefuellteDbAsync();
+            var dip = new FakeDip(
+                Dto(100, "Peter", "Müller", null, "CDU/CSU"),
+                Dto(200, "Peter", "Müller", null, "SPD"));
+
+            await ImportiereAsync(db, Xlsx(("AfD", "Müller", "Peter", "ja")), dip: dip);
+
+            using var pruef = db.NewContext();
+            Assert.False(await pruef.Stimmen.AnyAsync());
+            Assert.False(await pruef.Personen.AnyAsync(p => p.Id == 100 || p.Id == 200));
         }
 
         [Fact]
@@ -106,7 +175,7 @@ namespace Pogers.Tests
 
             var client = new FakeListe(Xlsx(("SPD", "Scholz", "Olaf", "ja")));
             using var ctx = db.NewContext();
-            var neu = await new AbstimmungImportService(client, ctx, TestFactory.Logger<AbstimmungImportService>()).ImportAsync(Link);
+            var neu = await new AbstimmungImportService(client, new FakeDip(), ctx, TestFactory.Logger<AbstimmungImportService>()).ImportAsync(Link);
 
             Assert.False(neu);
             Assert.Equal(0, client.Downloads);
@@ -138,12 +207,15 @@ namespace Pogers.Tests
             return db;
         }
 
-        private static async Task<bool> ImportiereAsync(TestDb db, byte[] xlsx, AbstimmungsLink? link = null)
+        private static async Task<bool> ImportiereAsync(TestDb db, byte[] xlsx, AbstimmungsLink? link = null, FakeDip? dip = null)
         {
             using var ctx = db.NewContext();
-            var dienst = new AbstimmungImportService(new FakeListe(xlsx), ctx, TestFactory.Logger<AbstimmungImportService>());
+            var dienst = new AbstimmungImportService(new FakeListe(xlsx), dip ?? new FakeDip(), ctx, TestFactory.Logger<AbstimmungImportService>());
             return await dienst.ImportAsync(link ?? Link);
         }
+
+        private static PersonDto Dto(int id, string vorname, string nachname, string? titel, string fraktion = "SPD") =>
+            new(id.ToString(), vorname, nachname, titel, new List<string> { fraktion }, null, null);
 
         // Aufbau wie die echte Datei von bundestag.de
         private static byte[] Xlsx(params (string Fraktion, string Name, string Vorname, string Stimme)[] zeilen)
@@ -175,6 +247,24 @@ namespace Pogers.Tests
             using var ziel = new MemoryStream();
             mappe.SaveAs(ziel);
             return ziel.ToArray();
+        }
+
+        // Namenssuche wie f.person: liefert alle Personen mit diesem Nachnamen
+        private sealed class FakeDip(params PersonDto[] personen) : IDipApiClient
+        {
+            public List<string> Suchen { get; } = new();
+
+            public IAsyncEnumerable<PersonDto> GetPersonenAsync(int wahlperiode, CancellationToken ct = default) =>
+                throw new NotSupportedException();
+
+            public IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(int wahlperiode, CancellationToken ct = default) =>
+                throw new NotSupportedException();
+
+            public IAsyncEnumerable<PersonDto> SuchePersonenAsync(string name, CancellationToken ct = default)
+            {
+                Suchen.Add(name);
+                return personen.Where(p => p.Nachname == name).AlsAsync();
+            }
         }
 
         private sealed class FakeListe(byte[] xlsx) : IAbstimmungsListeClient
