@@ -54,6 +54,7 @@ namespace Pogers.Infrastructure
 
             dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>().MitWiederholungen();
             dienste.AddScoped<IAbstimmungImportService, AbstimmungImportService>();
+            dienste.AddScoped<IVorgangZuordnungService, VorgangZuordnungService>();
 
             return dienste;
         }

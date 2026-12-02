@@ -260,6 +260,9 @@ namespace Pogers.Tests
             public IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(int wahlperiode, CancellationToken ct = default) =>
                 throw new NotSupportedException();
 
+            public IAsyncEnumerable<VorgangspositionDto> GetVorgangspositionenAsync(int wahlperiode, CancellationToken ct = default) =>
+                throw new NotSupportedException();
+
             public IAsyncEnumerable<PersonDto> SuchePersonenAsync(string name, CancellationToken ct = default)
             {
                 Suchen.Add(name);

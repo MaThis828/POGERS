@@ -1,0 +1,116 @@
+using Microsoft.EntityFrameworkCore;
+using Pogers.Core.Entities;
+using Pogers.Infrastructure.Services;
+
+namespace Pogers.Tests
+{
+    public class VorgangZuordnungServiceTests
+    {
+        [Fact]
+        public async Task Setzt_die_VorgangId_der_Abstimmung()
+        {
+            using var db = await BefuellteDbAsync();
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(337050, "Entwurf eines Gesetzes zur Förderung des Sports", "21/90")));
+
+            var anzahl = await VerknuepfeAsync(db, handler);
+
+            Assert.Equal(1, anzahl);
+            using var pruef = db.NewContext();
+            Assert.Equal(337050, (await pruef.Abstimmungen.SingleAsync()).VorgangId);
+        }
+
+        [Fact]
+        public async Task Ignoriert_Positionen_ohne_namentliche_Abstimmung()
+        {
+            using var db = await BefuellteDbAsync();
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(337050, "Sportfördergesetz", "21/90", abstimmungsart: "Einfache Abstimmung")));
+
+            Assert.Equal(0, await VerknuepfeAsync(db, handler));
+        }
+
+        [Fact]
+        public async Task Ignoriert_Positionen_des_Bundesrats()
+        {
+            using var db = await BefuellteDbAsync();
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(337050, "Sportfördergesetz", "1067")));
+
+            Assert.Equal(0, await VerknuepfeAsync(db, handler));
+        }
+
+        [Fact]
+        public async Task Verknuepft_nicht_mit_einem_nicht_importierten_Vorgang()
+        {
+            using var db = await BefuellteDbAsync();
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(999999, "Sportfördergesetz", "21/90")));
+
+            Assert.Equal(0, await VerknuepfeAsync(db, handler));
+            using var pruef = db.NewContext();
+            Assert.Null((await pruef.Abstimmungen.SingleAsync()).VorgangId);
+        }
+
+        [Fact]
+        public async Task Vergleicht_das_Ergebnis_der_DIP_mit_den_eigenen_Stimmen()
+        {
+            using var db = await BefuellteDbAsync();
+            using (var ctx = db.NewContext())
+            {
+                ctx.Vorgaenge.Add(new Vorgang { Id = 2, Titel = "Entwurf eines Gesetzes zur Förderung des Sports" });
+                var abstimmung = await ctx.Abstimmungen.SingleAsync();
+                for (var id = 1; id <= 3; id++)
+                {
+                    ctx.Personen.Add(new Person { Id = id, Vorname = "V", Nachname = $"N{id}" });
+                    abstimmung.Stimmen.Add(new Stimme { PersonId = id, Ergebnis = id == 3 ? VoteResult.Nein : VoteResult.Ja });
+                }
+                await ctx.SaveChangesAsync();
+            }
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(337050, "Entwurf eines Gesetzes zur Förderung des Sports", "21/90", ergebnis: "1:2:0"),
+                TestFactory.Vorgangsposition(2, "Entwurf eines Gesetzes zur Förderung des Sports", "21/90", ergebnis: "2:1:0")));
+
+            Assert.Equal(1, await VerknuepfeAsync(db, handler));
+            using var pruef = db.NewContext();
+            Assert.Equal(2, (await pruef.Abstimmungen.SingleAsync()).VorgangId);
+        }
+
+        [Fact]
+        public async Task Fragt_die_DIP_nicht_wenn_alle_Abstimmungen_verknuepft_sind()
+        {
+            using var db = await BefuellteDbAsync();
+            using (var ctx = db.NewContext())
+            {
+                (await ctx.Abstimmungen.SingleAsync()).VorgangId = 337050;
+                await ctx.SaveChangesAsync();
+            }
+            var handler = new FakeHttpMessageHandler();
+
+            Assert.Equal(0, await VerknuepfeAsync(db, handler));
+            Assert.Empty(handler.AngefragteUrls);
+        }
+
+        private static async Task<TestDb> BefuellteDbAsync()
+        {
+            var db = new TestDb();
+            using var ctx = db.NewContext();
+            ctx.Vorgaenge.Add(new Vorgang { Id = 337050, Titel = "Entwurf eines Gesetzes zur Förderung des Sports" });
+            ctx.Abstimmungen.Add(new Abstimmung
+            {
+                Wahlperiode = 21, Sitzungsnr = 90, Abstimmnr = 1,
+                Titel = "Sportfördergesetz der Bundesregierung", Datum = new DateOnly(2026, 7, 10)
+            });
+            await ctx.SaveChangesAsync();
+            return db;
+        }
+
+        private static async Task<int> VerknuepfeAsync(TestDb db, FakeHttpMessageHandler handler)
+        {
+            using var ctx = db.NewContext();
+            var dienst = new VorgangZuordnungService(
+                TestFactory.DipClient(handler.CreateClient()), ctx, TestFactory.Logger<VorgangZuordnungService>());
+            return await dienst.VerknuepfeAsync(21);
+        }
+    }
+}

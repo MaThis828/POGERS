@@ -26,6 +26,9 @@ namespace Pogers.Infrastructure.Dip
         public IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(int wahlperiode, CancellationToken ct = default) =>
             HoleAlleSeitenAsync<VorgangDto>("vorgang", $"f.wahlperiode={wahlperiode}", ct);
 
+        public IAsyncEnumerable<VorgangspositionDto> GetVorgangspositionenAsync(int wahlperiode, CancellationToken ct = default) =>
+            HoleAlleSeitenAsync<VorgangspositionDto>("vorgangsposition", $"f.wahlperiode={wahlperiode}&f.dokumentart=Plenarprotokoll", ct);
+
         // Manche Abgeordnete fuehrt die DIP ohne aktuelle Wahlperiode
         public IAsyncEnumerable<PersonDto> SuchePersonenAsync(string name, CancellationToken ct = default) =>
             HoleAlleSeitenAsync<PersonDto>("person", $"f.person={Uri.EscapeDataString(name)}", ct);

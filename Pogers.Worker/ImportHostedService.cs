@@ -4,7 +4,7 @@ using Pogers.Infrastructure.Bundestag;
 namespace Pogers.Worker
 {
     /// <summary>
-    /// Importiert einmal beim Start Personen, Vorgaenge und die neuesten Abstimmungen und beendet danach den Host
+    /// Importiert einmal beim Start Personen, Vorgaenge und die neuesten Abstimmungen, verknuepft sie und beendet danach den Host
     /// </summary>
     public class ImportHostedService : BackgroundService
     {
@@ -40,6 +40,9 @@ namespace Pogers.Worker
                 }
 
                 await ImportiereAbstimmungenAsync(stoppingToken);
+
+                using (var bereich = _dienste.CreateScope())
+                    await bereich.ServiceProvider.GetRequiredService<IVorgangZuordnungService>().VerknuepfeAsync(wahlperiode, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

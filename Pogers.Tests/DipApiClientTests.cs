@@ -69,6 +69,19 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Vorgangspositionen_nur_aus_Plenarprotokollen_der_Wahlperiode()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWithJson(TestFactory.Seite(null, TestFactory.Vorgangsposition(1, "Sportfördergesetz", "21/90")));
+
+            var position = Assert.Single(await TestFactory.DipClient(handler.CreateClient()).GetVorgangspositionenAsync(21).ToListAsync());
+
+            Assert.Contains("f.wahlperiode=21&f.dokumentart=Plenarprotokoll", handler.AngefragteUrls[0]);
+            Assert.Single(position.NamentlicheBeschluesse);
+            Assert.Equal("21/90", position.Fundstelle!.Dokumentnummer);
+        }
+
+        [Fact]
         public async Task Abgelehnter_Key_wirft_mit_Hinweis_auf_user_secrets()
         {
             var handler = new FakeHttpMessageHandler().RespondWith(HttpStatusCode.Unauthorized);

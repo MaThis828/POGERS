@@ -68,6 +68,7 @@ namespace Pogers.Tests
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IPersonImportService>());
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IVorgangImportService>());
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IAbstimmungImportService>());
+            Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IVorgangZuordnungService>());
             Assert.Equal("https://dip.test/api/v1",
                 anbieter.GetRequiredService<IOptions<DipApiOptions>>().Value.BaseUrl);
         }

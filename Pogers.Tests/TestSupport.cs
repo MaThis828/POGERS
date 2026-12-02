@@ -141,6 +141,17 @@ namespace Pogers.Tests
             }
             """;
 
+        public static string Vorgangsposition(int vorgangId, string titel, string dokumentnummer,
+            string abstimmungsart = "Namentliche Abstimmung", string? ergebnis = null) =>
+            $$"""
+            {
+              "vorgang_id": "{{vorgangId}}",
+              "titel": "{{titel}}",
+              "fundstelle": { "dokumentnummer": "{{dokumentnummer}}", "datum": "2026-07-10" },
+              "beschlussfassung": [ { "abstimmungsart": "{{abstimmungsart}}", "abstimm_ergebnis_bemerkung": {{(ergebnis is null ? "null" : $"\"{ergebnis}\"")}} } ]
+            }
+            """;
+
         public static async IAsyncEnumerable<T> AlsAsync<T>(this IEnumerable<T> quelle)
         {
             foreach (var element in quelle)
