@@ -73,6 +73,30 @@ namespace Pogers.Tests
             Assert.Equal(new[] { "SPD", null }, fraktionen);
         }
 
+        [Theory]
+        [InlineData("Die Linke (Gruppe)", "DIE LINKE", 21, "DIE LINKE")]
+        [InlineData("AfD", "AfD", 21, "AfD")]
+        [InlineData("SPD", "DIE LINKE", 20, "SPD")]
+        [InlineData(null, null, 21, null)]
+        public void Rolle_der_Wahlperiode_geht_vor_dem_Feld_fraktion(
+            string? fraktion, string? rollenFraktion, int rollenWahlperiode, string? erwartet)
+        {
+            var dto = new PersonDto("7815", "Caren", "Lay", null,
+                fraktion is null ? null : new List<string> { fraktion }, null,
+                rollenFraktion is null ? null : new List<PersonRolleDto> { new(rollenFraktion, new List<int> { rollenWahlperiode }) });
+
+            Assert.Equal(erwartet, PersonImportService.LiesFraktion(dto, 21));
+        }
+
+        [Fact]
+        public void Bei_Fraktionswechsel_in_der_Wahlperiode_gilt_das_Feld_fraktion()
+        {
+            var dto = new PersonDto("8220", "Jan Wenzel", "Schmidt", null, new List<string> { "fraktionslos" }, null,
+                new List<PersonRolleDto> { new("AfD", new List<int> { 21 }), new("fraktionslos", new List<int> { 21 }) });
+
+            Assert.Equal("fraktionslos", PersonImportService.LiesFraktion(dto, 21));
+        }
+
         [Fact]
         public async Task Fehlende_Fraktion_ueberschreibt_keine_bekannte()
         {

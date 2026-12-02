@@ -97,17 +97,21 @@ namespace Pogers.Infrastructure.Services
             return titel.Length == 0 ? null : titel;
         }
 
-        // Bei Regierungsmitgliedern ist "fraktion" leer, die Fraktion steht dann in den Rollen
+        // Rolle der Wahlperiode vor "fraktion": das ist bei Regierungsmitgliedern leer
+        // und teils veraltet ("Die Linke (Gruppe)" aus der 20. Wahlperiode)
         public static string? LiesFraktion(PersonDto dto, int wahlperiode)
         {
-            var aktuell = dto.Fraktion?.FirstOrDefault(f => !string.IsNullOrWhiteSpace(f));
-            if (aktuell is not null)
-                return aktuell;
+            var ausRollen = (dto.Rollen ?? new())
+                .Where(r => r.Wahlperioden?.Contains(wahlperiode) == true && !string.IsNullOrWhiteSpace(r.Fraktion))
+                .Select(r => r.Fraktion!)
+                .Distinct()
+                .ToList();
 
-            return dto.Rollen?
-                .Where(r => r.Wahlperioden?.Contains(wahlperiode) == true)
-                .Select(r => r.Fraktion)
-                .FirstOrDefault(f => !string.IsNullOrWhiteSpace(f));
+            // Mehrere Fraktionen in einer Wahlperiode: Wechsel, dann gilt die aktuelle
+            if (ausRollen.Count == 1)
+                return ausRollen[0];
+
+            return dto.Fraktion?.FirstOrDefault(f => !string.IsNullOrWhiteSpace(f)) ?? ausRollen.FirstOrDefault();
         }
 
         private Fraktion HoleOderLegeAn(string name, Dictionary<string, Fraktion> cache)

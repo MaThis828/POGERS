@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Pogers.Core.Services;
+using Pogers.Infrastructure.Bundestag;
 using Pogers.Infrastructure.Dip;
 using Pogers.Infrastructure.Services;
 
@@ -50,6 +51,9 @@ namespace Pogers.Infrastructure
             dienste.AddHttpClient<IDipApiClient, DipApiClient>();
             dienste.AddScoped<IPersonImportService, PersonImportService>();
             dienste.AddScoped<IVorgangImportService, VorgangImportService>();
+
+            dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>();
+            dienste.AddScoped<IAbstimmungImportService, AbstimmungImportService>();
 
             return dienste;
         }
