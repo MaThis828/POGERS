@@ -1,9 +1,10 @@
 using Pogers.Core.Services;
+using Pogers.Infrastructure.Bundestag;
 
 namespace Pogers.Worker
 {
     /// <summary>
-    /// Importiert einmal beim Start und beendet danach den Host
+    /// Importiert einmal beim Start Personen, Vorgaenge und die neuesten Abstimmungen und beendet danach den Host
     /// </summary>
     public class ImportHostedService : BackgroundService
     {
@@ -30,11 +31,15 @@ namespace Pogers.Worker
 
             try
             {
-                using var bereich = _dienste.CreateScope();
-                var dienste = bereich.ServiceProvider;
+                using (var bereich = _dienste.CreateScope())
+                {
+                    var dienste = bereich.ServiceProvider;
 
-                await dienste.GetRequiredService<IPersonImportService>().ImportAsync(wahlperiode, stoppingToken);
-                await dienste.GetRequiredService<IVorgangImportService>().ImportAsync(wahlperiode, stoppingToken);
+                    await dienste.GetRequiredService<IPersonImportService>().ImportAsync(wahlperiode, stoppingToken);
+                    await dienste.GetRequiredService<IVorgangImportService>().ImportAsync(wahlperiode, stoppingToken);
+                }
+
+                await ImportiereAbstimmungenAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -49,6 +54,36 @@ namespace Pogers.Worker
             {
                 _lebenszyklus.StopApplication();
             }
+        }
+
+        private async Task ImportiereAbstimmungenAsync(CancellationToken ct)
+        {
+            var anzahl = _konfiguration.GetValue("AbstimmungenJeLauf", 30);
+            var gelesen = 0;
+            var neu = 0;
+
+            using var listenBereich = _dienste.CreateScope();
+            var liste = listenBereich.ServiceProvider.GetRequiredService<IAbstimmungsListeClient>();
+
+            await foreach (var link in liste.GetAbstimmungenAsync(ct))
+            {
+                if (++gelesen > anzahl)
+                    break;
+
+                // Eigener Scope je Abstimmung, damit ein Fehler nicht die anderen mitreisst
+                using var bereich = _dienste.CreateScope();
+                try
+                {
+                    if (await bereich.ServiceProvider.GetRequiredService<IAbstimmungImportService>().ImportAsync(link, ct))
+                        neu++;
+                }
+                catch (Exception fehler) when (fehler is not OperationCanceledException)
+                {
+                    _logger.LogError(fehler, "Abstimmung {Url} fehlgeschlagen.", link.XlsxUrl);
+                }
+            }
+
+            _logger.LogInformation("Abstimmungsimport: {Neu} von {Anzahl} neu.", neu, anzahl);
         }
     }
 }

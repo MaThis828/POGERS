@@ -60,6 +60,15 @@ namespace Pogers.Tests
             return this;
         }
 
+        public FakeHttpMessageHandler RespondWithHtml(string html)
+        {
+            _antworten.Enqueue(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(html, Encoding.UTF8, "text/html")
+            });
+            return this;
+        }
+
         public FakeHttpMessageHandler RespondWith(HttpStatusCode status)
         {
             _antworten.Enqueue(new HttpResponseMessage(status));
