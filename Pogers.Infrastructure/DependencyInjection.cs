@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pogers.Core.Services;
 using Pogers.Infrastructure.Bundestag;
 using Pogers.Infrastructure.Dip;
+using Pogers.Infrastructure.Http;
 using Pogers.Infrastructure.Services;
 
 namespace Pogers.Infrastructure
@@ -48,27 +49,41 @@ namespace Pogers.Infrastructure
                     "dotnet user-secrets set \"DipApi:ApiKey\" \"<key>\" --project Pogers.Worker")
                 .ValidateOnStart();
 
-            dienste.AddHttpClient<IDipApiClient, DipApiClient>().MitWiederholungen();
+            var drosselung = konfiguration.GetSection("Drosselung").Get<DrosselungOptions>() ?? new DrosselungOptions();
+
+            dienste.AddHttpClient<IDipApiClient, DipApiClient>().MitFairUse(drosselung);
             dienste.AddScoped<IPersonImportService, PersonImportService>();
             dienste.AddScoped<IVorgangImportService, VorgangImportService>();
 
-            dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>().MitWiederholungen();
+            dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>().MitFairUse(drosselung);
             dienste.AddScoped<IAbstimmungImportService, AbstimmungImportService>();
             dienste.AddScoped<IVorgangZuordnungService, VorgangZuordnungService>();
 
             return dienste;
         }
 
-        // Wiederholt 5xx, 408, 429 und Zeitueberschreitungen mit wachsendem Abstand.
-        // Die DIP braucht fuer grosse Seiten laenger als die Standard-10-Sekunden je Versuch.
-        private static IHttpClientBuilder MitWiederholungen(this IHttpClientBuilder client)
+        // Wiederholt 5xx, 408, 429 und Zeitueberschreitungen. Die Drosselung sitzt innen,
+        // damit auch jede Wiederholung den Mindestabstand einhaelt.
+        private static IHttpClientBuilder MitFairUse(this IHttpClientBuilder client, DrosselungOptions regeln)
         {
+            var bei429 = TimeSpan.FromSeconds(regeln.WartezeitBei429Sekunden);
+            var versuch = TimeSpan.FromSeconds(30);
+
+            // Die Gesamtzeit regeln die Wiederholungen, nicht das Standard-Timeout von 100 s
+            client.ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);
+
             client.AddStandardResilienceHandler(o =>
             {
-                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
-                o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
-                o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(90);
+                o.AttemptTimeout.Timeout = versuch;
+                o.CircuitBreaker.SamplingDuration = 2 * versuch;
+                o.Retry.Delay = TimeSpan.FromSeconds(regeln.WiederholungSekunden);
+                o.Retry.DelayGenerator = argumente => ValueTask.FromResult(Wartezeiten.Bei429(argumente.Outcome.Result, bei429));
+                o.TotalRequestTimeout.Timeout = (o.Retry.MaxRetryAttempts + 1) * versuch + o.Retry.MaxRetryAttempts * bei429;
             });
+
+            var takt = new Taktgeber(TimeSpan.FromSeconds(regeln.AbstandSekunden));
+            client.AddHttpMessageHandler(() => new DrosselHandler(takt));
+
             return client;
         }
     }

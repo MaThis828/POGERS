@@ -19,7 +19,10 @@ namespace Pogers.Tests
             var werte = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = "Data Source=:memory:",
-                ["DipApi:BaseUrl"] = "https://dip.test/api/v1"
+                ["DipApi:BaseUrl"] = "https://dip.test/api/v1",
+                ["Drosselung:AbstandSekunden"] = "0",
+                ["Drosselung:WiederholungSekunden"] = "0.01",
+                ["Drosselung:WartezeitBei429Sekunden"] = "0.3"
             };
             if (apiKey is not null)
                 werte["DipApi:ApiKey"] = apiKey;
@@ -90,6 +93,26 @@ namespace Pogers.Tests
 
             Assert.Single(personen);
             Assert.Equal(2, handler.AngefragteUrls.Count);
+        }
+
+        [Fact]
+        public async Task AddImport_wartet_nach_429_die_eingestellte_Zeit()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWith(HttpStatusCode.TooManyRequests)
+                .RespondWithJson(TestFactory.Seite(null));
+            var konfiguration = Konfiguration();
+            using var anbieter = Baue(d =>
+            {
+                d.AddPersistence(konfiguration).AddImport(konfiguration);
+                d.AddHttpClient<IDipApiClient, DipApiClient>().ConfigurePrimaryHttpMessageHandler(() => handler);
+            });
+
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            await anbieter.GetRequiredService<IDipApiClient>().GetPersonenAsync(21).ToListAsync();
+
+            Assert.Equal(2, handler.AngefragteUrls.Count);
+            Assert.True(uhr.ElapsedMilliseconds >= 250, $"Nur {uhr.ElapsedMilliseconds} ms gewartet");
         }
 
         [Fact]

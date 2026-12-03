@@ -82,6 +82,18 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Bot_Schutz_der_Bundestagsseite_wird_klar_gemeldet()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWithHtml("<html><title>Enodia Verification</title></html>", HttpStatusCode.BadRequest);
+
+            var fehler = await Assert.ThrowsAsync<DipApiException>(
+                () => TestFactory.DipClient(handler.CreateClient()).GetPersonenAsync(21).ToListAsync());
+
+            Assert.Contains("Bot-Schutz", fehler.Message);
+        }
+
+        [Fact]
         public async Task Abgelehnter_Key_wirft_mit_Hinweis_auf_user_secrets()
         {
             var handler = new FakeHttpMessageHandler().RespondWith(HttpStatusCode.Unauthorized);

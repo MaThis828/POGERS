@@ -48,7 +48,7 @@ namespace Pogers.Infrastructure.Dip
                 anfrage.Headers.Authorization = new AuthenticationHeaderValue("ApiKey", _optionen.ApiKey);
 
                 using var antwort = await _http.SendAsync(anfrage, ct);
-                WirfBeiFehler(antwort);
+                await WirfBeiFehlerAsync(antwort, ct);
 
                 var seite = await antwort.Content
                     .ReadFromJsonAsync<DipPageResponse<T>>(cancellationToken: ct)
@@ -65,10 +65,15 @@ namespace Pogers.Infrastructure.Dip
             }
         }
 
-        private static void WirfBeiFehler(HttpResponseMessage antwort)
+        private static async Task WirfBeiFehlerAsync(HttpResponseMessage antwort, CancellationToken ct)
         {
             if (antwort.IsSuccessStatusCode)
                 return;
+
+            // Statt JSON kommt eine Rechenaufgabe fuer Browser, wenn zu viele Anfragen kamen
+            if ((await antwort.Content.ReadAsStringAsync(ct)).Contains("Enodia", StringComparison.OrdinalIgnoreCase))
+                throw new DipApiException(
+                    "Der Bot-Schutz von bundestag.de blockiert automatisierte Anfragen. Nicht erneut versuchen, fruehestens morgen.");
 
             throw new DipApiException(antwort.StatusCode switch
             {

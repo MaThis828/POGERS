@@ -1,0 +1,41 @@
+# Start: .env.example nach .env kopieren, ausfuellen, dann "docker compose up -d --build"
+# Anleitung: deploy/README.md
+
+services:
+  # Migriert die Datenbank, importiert beim Start und danach taeglich um IMPORT_UHRZEIT
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/worker.Dockerfile
+    environment:
+      DipApi__ApiKey: ${DIP_API_KEY:?DIP_API_KEY in .env setzen}
+      Zeitplan__Uhrzeit: ${IMPORT_UHRZEIT:-03:00}
+    volumes:
+      - pogers-daten:/data
+    restart: unless-stopped
+
+  # Liest nur, ist von aussen nicht direkt erreichbar, sondern nur ueber web
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    volumes:
+      - pogers-daten:/data
+    depends_on:
+      - worker
+    restart: unless-stopped
+
+  # Angular + nginx, leitet /api an die Api weiter
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  # Die SQLite-Datei. Muss ein lokales Volume bleiben, kein Netzlaufwerk (Dateisperren).
+  pogers-daten:
