@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Pogers.Core.Services;
 using Pogers.Infrastructure;
+using Pogers.Infrastructure.Abgeordnetenwatch;
 using Pogers.Infrastructure.Dip;
 
 namespace Pogers.Tests
@@ -113,6 +114,40 @@ namespace Pogers.Tests
 
             Assert.Equal(2, handler.AngefragteUrls.Count);
             Assert.True(uhr.ElapsedMilliseconds >= 250, $"Nur {uhr.ElapsedMilliseconds} ms gewartet");
+        }
+
+        [Fact]
+        public async Task AddImport_wartet_auch_bei_abgeordnetenwatch_nach_429()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWith(HttpStatusCode.TooManyRequests)
+                .RespondWithJson(AwDaten.Seite());
+            var konfiguration = Konfiguration();
+            using var anbieter = Baue(d =>
+            {
+                d.AddPersistence(konfiguration).AddImport(konfiguration);
+                d.AddHttpClient<IAbgeordnetenwatchClient, AbgeordnetenwatchClient>().ConfigurePrimaryHttpMessageHandler(() => handler);
+            });
+
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            await anbieter.GetRequiredService<IAbgeordnetenwatchClient>().GetStimmenAsync(6783);
+
+            Assert.Equal(2, handler.AngefragteUrls.Count);
+            Assert.True(uhr.ElapsedMilliseconds >= 250, $"Nur {uhr.ElapsedMilliseconds} ms gewartet");
+        }
+
+        [Fact]
+        public void AddImport_ergaenzt_die_Perioden_von_abgeordnetenwatch_aus_der_Konfiguration()
+        {
+            var konfiguration = new ConfigurationBuilder()
+                .AddConfiguration(Konfiguration())
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Abgeordnetenwatch:Perioden:22"] = "200" })
+                .Build();
+            using var anbieter = Baue(d => d.AddPersistence(konfiguration).AddImport(konfiguration));
+
+            var perioden = anbieter.GetRequiredService<IOptions<AbgeordnetenwatchOptions>>().Value.Perioden;
+
+            Assert.Equal((161, 200), (perioden[21], perioden[22]));
         }
 
         [Fact]

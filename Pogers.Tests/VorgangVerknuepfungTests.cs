@@ -4,9 +4,13 @@ namespace Pogers.Tests
 {
     public class VorgangVerknuepfungTests
     {
-        private static AbstimmungsPosition Pos(int vorgangId, string titel, int sitzungsnr = 90, int wahlperiode = 21,
-            string? ergebnis = null) =>
-            new(vorgangId, wahlperiode, sitzungsnr, titel, Abstimmungsergebnis.Lies(ergebnis));
+        private static readonly DateOnly Tag = new(2026, 7, 10);
+
+        private static DateOnly D(string datum) => DateOnly.Parse(datum);
+
+        private static AbstimmungsPosition Pos(int vorgangId, string titel, string datum = "2026-07-10", int wahlperiode = 21,
+            string? ergebnis = null, int sitzungsnr = 90) =>
+            new(vorgangId, wahlperiode, D(datum), sitzungsnr, titel, Abstimmungsergebnis.Lies(ergebnis));
 
         private static Abstimmungsergebnis Ergebnis(int ja, int nein, int enthaltung) => new(ja, nein, enthaltung);
 
@@ -39,22 +43,38 @@ namespace Pogers.Tests
         }
 
         [Fact]
-        public void Nimmt_die_einzige_Abstimmung_der_Sitzung_auch_bei_anderem_Titel()
+        public void Nimmt_die_einzige_Abstimmung_des_Tages_auch_bei_anderem_Titel()
         {
             Assert.Equal(337050,
-                VorgangVerknuepfung.FindeVorgangId(21, 90, "Sportfördergesetz", new[] { Pos(337050, "Ganz anderer Titel") }));
+                VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz", new[] { Pos(337050, "Ganz anderer Titel") }));
         }
 
         [Fact]
-        public void Beachtet_nur_Positionen_derselben_Sitzung_und_Wahlperiode()
+        public void Beachtet_nur_Positionen_desselben_Tages_und_der_Wahlperiode()
         {
             var positionen = new[]
             {
-                Pos(1, "Sportfördergesetz", sitzungsnr: 89),
+                Pos(1, "Sportfördergesetz", datum: "2026-07-09"),
                 Pos(2, "Sportfördergesetz", wahlperiode: 20)
             };
 
-            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, 90, "Sportfördergesetz", positionen));
+            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz", positionen));
+        }
+
+        [Fact]
+        public void Sitzung_am_Tag_kommt_aus_den_Positionen_dieses_Tages()
+        {
+            var positionen = new[] { Pos(1, "A", sitzungsnr: 90), Pos(2, "B", datum: "2026-07-09", sitzungsnr: 89) };
+
+            Assert.Equal(90, VorgangVerknuepfung.SitzungAm(21, Tag, positionen));
+        }
+
+        [Fact]
+        public void Sitzung_am_Tag_ist_unbekannt_ohne_Positionen_oder_bei_mehreren_Sitzungen()
+        {
+            Assert.Null(VorgangVerknuepfung.SitzungAm(21, Tag, new[] { Pos(1, "A", datum: "2026-07-09") }));
+            Assert.Null(VorgangVerknuepfung.SitzungAm(21, Tag, new[] { Pos(1, "A", sitzungsnr: 90), Pos(2, "B", sitzungsnr: 91) }));
+            Assert.Null(VorgangVerknuepfung.SitzungAm(21, Tag, new[] { Pos(1, "A", wahlperiode: 20) }));
         }
 
         [Fact]
@@ -66,7 +86,7 @@ namespace Pogers.Tests
                 Pos(7, "Gesetz zur Reform des Nachrichtendienstrechts")
             };
 
-            Assert.Equal(7, VorgangVerknuepfung.FindeVorgangId(21, 90, "Zweiter Änderungsantrag der Grünen", positionen));
+            Assert.Equal(7, VorgangVerknuepfung.FindeVorgangId(21, Tag, "Zweiter Änderungsantrag der Grünen", positionen));
         }
 
         [Fact]
@@ -79,7 +99,7 @@ namespace Pogers.Tests
                 Pos(3, "Antrag zur Änderung der Geschäftsordnung")
             };
 
-            Assert.Equal(2, VorgangVerknuepfung.FindeVorgangId(21, 90, "Sportfördergesetz der Bundesregierung", positionen));
+            Assert.Equal(2, VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz der Bundesregierung", positionen));
         }
 
         [Fact]
@@ -91,7 +111,7 @@ namespace Pogers.Tests
                 Pos(2, "Antrag zur Änderung der Geschäftsordnung")
             };
 
-            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, 90, "Sportfördergesetz der Bundesregierung", positionen));
+            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz der Bundesregierung", positionen));
         }
 
         [Fact]
@@ -104,13 +124,13 @@ namespace Pogers.Tests
             };
 
             Assert.Null(VorgangVerknuepfung.FindeVorgangId(
-                21, 90, "Entschließungsantrag zum Gesetz zur Stabilisierung der Krankenversicherung", positionen));
+                21, Tag, "Entschließungsantrag zum Gesetz zur Stabilisierung der Krankenversicherung", positionen));
         }
 
         [Fact]
         public void Liefert_null_ohne_Kandidaten()
         {
-            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, 90, "Sportfördergesetz", Array.Empty<AbstimmungsPosition>()));
+            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz", Array.Empty<AbstimmungsPosition>()));
         }
 
         [Theory]
@@ -144,7 +164,7 @@ namespace Pogers.Tests
             };
 
             Assert.Equal(337052, VorgangVerknuepfung.FindeVorgangId(
-                21, 90, "10.07.2026: Dritter Entschließungsantrag der Linken zur GKV-Finanzreform", positionen, Ergebnis(57, 455, 75)));
+                21, Tag, "10.07.2026: Dritter Entschließungsantrag der Linken zur GKV-Finanzreform", positionen, Ergebnis(57, 455, 75)));
         }
 
         [Fact]
@@ -152,12 +172,12 @@ namespace Pogers.Tests
         {
             var positionen = new[]
             {
-                Pos(336979, "Gesetz zur Änderung des Erneuerbare-Energien-Gesetzes und weiterer Vorschriften", sitzungsnr: 108, ergebnis: "131:450:0"),
-                Pos(341458, "Gerechtigkeit beim Unterhaltsvorschuss herstellen - Hälftige Anrechnung des Kindergeldes umsetzen", sitzungsnr: 108, ergebnis: "129:447:0")
+                Pos(336979, "Gesetz zur Änderung des Erneuerbare-Energien-Gesetzes und weiterer Vorschriften", datum: "2026-11-13", ergebnis: "131:450:0"),
+                Pos(341458, "Gerechtigkeit beim Unterhaltsvorschuss herstellen - Hälftige Anrechnung des Kindergeldes umsetzen", datum: "2026-11-13", ergebnis: "129:447:0")
             };
 
             Assert.Equal(336979, VorgangVerknuepfung.FindeVorgangId(
-                21, 108, "Reform des Erneuerbare-Energien-Gesetzes", positionen, Ergebnis(131, 447, 0)));
+                21, D("2026-11-13"), "Reform des Erneuerbare-Energien-Gesetzes", positionen, Ergebnis(131, 447, 0)));
         }
 
         [Fact]
@@ -166,7 +186,7 @@ namespace Pogers.Tests
             var titel = "Entschließungsantrag zum Gesetz zur Stabilisierung der Krankenversicherung";
             var positionen = new[] { Pos(1, titel, ergebnis: "58:462:80"), Pos(2, titel, ergebnis: "60:458:78") };
 
-            Assert.Equal(2, VorgangVerknuepfung.FindeVorgangId(21, 90, "Entschließungsantrag der Linken", positionen, Ergebnis(60, 457, 78)));
+            Assert.Equal(2, VorgangVerknuepfung.FindeVorgangId(21, Tag, "Entschließungsantrag der Linken", positionen, Ergebnis(60, 457, 78)));
         }
 
         [Fact]
@@ -174,7 +194,7 @@ namespace Pogers.Tests
         {
             var positionen = new[] { Pos(1, "Sportfördergesetz", ergebnis: "519:43:0") };
 
-            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, 90, "Sportfördergesetz", positionen, Ergebnis(43, 519, 0)));
+            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz", positionen, Ergebnis(43, 519, 0)));
         }
 
         [Fact]
@@ -182,13 +202,13 @@ namespace Pogers.Tests
         {
             var positionen = new[]
             {
-                Pos(332609, "Gesetz zum Schließen einer Gerechtigkeitslücke in der Immobilienbesteuerung", sitzungsnr: 99, ergebnis: "131:446:0"),
-                Pos(336482, "Gesetz zum Schließen einer Gerechtigkeitslücke bei der Besteuerung von Immobilienveräußerungen", sitzungsnr: 99, ergebnis: "131:446:0"),
-                Pos(334536, "Gesetz zum Schließen einer Gerechtigkeitslücke bei der Besteuerung von Kryptowerten", sitzungsnr: 99, ergebnis: "132:445:0")
+                Pos(332609, "Gesetz zum Schließen einer Gerechtigkeitslücke in der Immobilienbesteuerung", datum: "2026-10-16", ergebnis: "131:446:0"),
+                Pos(336482, "Gesetz zum Schließen einer Gerechtigkeitslücke bei der Besteuerung von Immobilienveräußerungen", datum: "2026-10-16", ergebnis: "131:446:0"),
+                Pos(334536, "Gesetz zum Schließen einer Gerechtigkeitslücke bei der Besteuerung von Kryptowerten", datum: "2026-10-16", ergebnis: "132:445:0")
             };
 
             Assert.Equal(336482, VorgangVerknuepfung.FindeVorgangId(
-                21, 99, "Gesetzentwurf zur Besteuerung von Immobilienverkäufen", positionen, Ergebnis(130, 445, 0)));
+                21, D("2026-10-16"), "Gesetzentwurf zur Besteuerung von Immobilienverkäufen", positionen, Ergebnis(130, 445, 0)));
         }
 
         [Fact]
@@ -203,7 +223,7 @@ namespace Pogers.Tests
             };
 
             Assert.Equal(336558, VorgangVerknuepfung.FindeVorgangId(
-                21, 90, "Ablehnung eines Antrags zur Bekämpfung von Cum-Cum und Cum-Ex", positionen, Ergebnis(444, 132, 0)));
+                21, Tag, "Ablehnung eines Antrags zur Bekämpfung von Cum-Cum und Cum-Ex", positionen, Ergebnis(444, 132, 0)));
         }
 
         [Fact]

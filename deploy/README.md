@@ -5,11 +5,12 @@ Drei Container auf einem Server, eine gemeinsame SQLite-Datei:
 ```
 Besucher ─► web (nginx + Angular, Port WEB_PORT) ─► /api ─► api (liest) ─┐
                                                                         ├─ Volume pogers-daten (/data/pogers.db)
-                            DIP-API, Quellen ◄── worker (schreibt) ─────┘
+          DIP-API, abgeordnetenwatch-API ◄── worker (schreibt) ─────┘
 ```
 
 - **worker**: migriert die Datenbank, importiert beim Start und danach täglich um `IMPORT_UHRZEIT`.
-  Nur er fragt externe Quellen an. Besucher erzeugen keine Anfragen bei DIP & Co.
+  Nur er fragt externe Quellen an, nur APIs: die DIP (Personen, Vorgänge) und abgeordnetenwatch
+  (namentliche Abstimmungen, CC0). Besucher erzeugen keine Anfragen bei den Quellen.
 - **api**: liest nur, ist von außen nicht erreichbar, nur über `web`.
 - **web**: liefert Angular aus und leitet `/api` an die Api weiter.
 
@@ -23,7 +24,9 @@ docker compose logs -f worker
 ```
 
 Der erste Lauf füllt die leere Datenbank. Wegen der Fair-Use-Drosselung (siehe unten) dauert er einige
-Minuten. Bis die Migration durch ist (wenige Sekunden), kann die Api Fehler liefern.
+Minuten, die Abstimmungen allein rund 4 Minuten. abgeordnetenwatch bittet, große Abfragen nachts zu
+stellen (22 bis 6 Uhr): den ersten Start also möglichst abends machen oder `IMPORT_UHRZEIT` nachts lassen.
+Bis die Migration durch ist (wenige Sekunden), kann die Api Fehler liefern.
 
 ## Aktualisieren
 

@@ -17,10 +17,11 @@ namespace Pogers.Infrastructure.Dip
     }
 
     /// <summary>
-    /// Bei Plenarprotokollen ist die Dokumentnummer "Wahlperiode/Sitzung", z. B. "21/90"
+    /// Bei Plenarprotokollen ist die Dokumentnummer "Wahlperiode/Sitzung", z. B. "21/90", das Datum der Sitzungstag
     /// </summary>
     public record FundstelleDto(
-        [property: JsonPropertyName("dokumentnummer")] string? Dokumentnummer);
+        [property: JsonPropertyName("dokumentnummer")] string? Dokumentnummer,
+        [property: JsonPropertyName("datum")] DateOnly? Datum = null);
 
     /// <summary>
     /// Die Bemerkung enthaelt bei namentlichen Abstimmungen das Ergebnis, z. B. "434:128:0"

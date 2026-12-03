@@ -23,19 +23,25 @@ namespace Pogers.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Abstimmnr")
+                    b.Property<int>("AbgeordnetenwatchId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("Angenommen")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateOnly>("Datum")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Erklaerung")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("QuelleUrl")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Sitzungsnr")
+                    b.Property<int?>("Sitzungsnr")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Thema")
+                    b.Property<string>("Themen")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Titel")
@@ -50,10 +56,10 @@ namespace Pogers.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("VorgangId");
-
-                    b.HasIndex("Wahlperiode", "Sitzungsnr", "Abstimmnr")
+                    b.HasIndex("AbgeordnetenwatchId")
                         .IsUnique();
+
+                    b.HasIndex("VorgangId");
 
                     b.ToTable("Abstimmungen");
                 });
@@ -105,10 +111,16 @@ namespace Pogers.Infrastructure.Migrations
                     b.Property<int>("Wahlperiode")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("AbgeordnetenwatchMandatId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("FraktionId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("PersonId", "Wahlperiode");
+
+                    b.HasIndex("AbgeordnetenwatchMandatId")
+                        .IsUnique();
 
                     b.HasIndex("FraktionId");
 
@@ -128,10 +140,15 @@ namespace Pogers.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("FraktionId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("PersonId")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FraktionId");
 
                     b.HasIndex("PersonId");
 
@@ -203,6 +220,11 @@ namespace Pogers.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Pogers.Core.Entities.Fraktion", "Fraktion")
+                        .WithMany()
+                        .HasForeignKey("FraktionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Pogers.Core.Entities.Person", "Person")
                         .WithMany("Stimmen")
                         .HasForeignKey("PersonId")
@@ -210,6 +232,8 @@ namespace Pogers.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Abstimmung");
+
+                    b.Navigation("Fraktion");
 
                     b.Navigation("Person");
                 });

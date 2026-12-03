@@ -51,14 +51,16 @@ namespace Pogers.Infrastructure
                  .WithMany(f => f.Mitglieder)
                  .HasForeignKey(pw => pw.FraktionId)
                  .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasIndex(pw => pw.AbgeordnetenwatchMandatId).IsUnique();
             });
 
             modelBuilder.Entity<Abstimmung>(e =>
             {
                 e.Property(a => a.Titel).IsRequired();
 
-                // Fachlicher Schluessel gegen doppelte Importe
-                e.HasIndex(a => new { a.Wahlperiode, a.Sitzungsnr, a.Abstimmnr }).IsUnique();
+                // Gegen doppelte Importe
+                e.HasIndex(a => a.AbgeordnetenwatchId).IsUnique();
 
                 e.HasOne(a => a.Vorgang)
                  .WithMany(v => v.Abstimmungen)
@@ -80,6 +82,11 @@ namespace Pogers.Infrastructure
                 e.HasOne(s => s.Person)
                  .WithMany(p => p.Stimmen)
                  .HasForeignKey(s => s.PersonId);
+
+                e.HasOne(s => s.Fraktion)
+                 .WithMany()
+                 .HasForeignKey(s => s.FraktionId)
+                 .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

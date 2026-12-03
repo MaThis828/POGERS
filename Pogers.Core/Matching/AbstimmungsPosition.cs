@@ -4,5 +4,5 @@ namespace Pogers.Core.Matching
     /// Eine namentliche Abstimmung, wie die DIP sie als Vorgangsposition fuehrt
     /// </summary>
     public record AbstimmungsPosition(
-        int VorgangId, int Wahlperiode, int Sitzungsnr, string Titel, Abstimmungsergebnis? Ergebnis = null);
+        int VorgangId, int Wahlperiode, DateOnly Datum, int Sitzungsnr, string Titel, Abstimmungsergebnis? Ergebnis = null);
 }

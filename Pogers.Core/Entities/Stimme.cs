@@ -13,6 +13,10 @@
         public int PersonId { get; set; }
         public Person Person { get; set; } = null!;
 
+        // Fraktion zum Zeitpunkt der Abstimmung, richtig auch nach einem Wechsel
+        public int? FraktionId { get; set; }
+        public Fraktion? Fraktion { get; set; }
+
         public VoteResult Ergebnis { get; set; }
     }
 }

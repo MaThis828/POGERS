@@ -9,6 +9,7 @@ namespace Pogers.Infrastructure.Services
 {
     /// <summary>
     /// Verknuepft Abstimmungen mit ihrem Vorgang ueber die Vorgangspositionen der Plenarprotokolle
+    /// und traegt dabei die Sitzung nach
     /// </summary>
     public class VorgangZuordnungService : IVorgangZuordnungService
     {
@@ -26,7 +27,7 @@ namespace Pogers.Infrastructure.Services
         public async Task<int> VerknuepfeAsync(int wahlperiode, CancellationToken ct = default)
         {
             var offen = await _db.Abstimmungen
-                .Where(a => a.Wahlperiode == wahlperiode && a.VorgangId == null)
+                .Where(a => a.Wahlperiode == wahlperiode && (a.VorgangId == null || a.Sitzungsnr == null))
                 .Select(a => new
                 {
                     Abstimmung = a,
@@ -42,30 +43,34 @@ namespace Pogers.Infrastructure.Services
             await foreach (var dto in _client.GetVorgangspositionenAsync(wahlperiode, ct))
             {
                 var sitzung = VorgangVerknuepfung.LiesSitzungsnummer(dto.Fundstelle?.Dokumentnummer, wahlperiode);
-                if (sitzung is null || !int.TryParse(dto.VorgangId, out var vorgangId))
+                if (sitzung is null || dto.Fundstelle?.Datum is not { } datum || !int.TryParse(dto.VorgangId, out var vorgangId))
                     continue;
 
                 foreach (var beschluss in dto.NamentlicheBeschluesse)
-                    positionen.Add(new AbstimmungsPosition(vorgangId, wahlperiode, sitzung.Value, dto.Titel,
+                    positionen.Add(new AbstimmungsPosition(vorgangId, wahlperiode, datum, sitzung.Value, dto.Titel,
                         Abstimmungsergebnis.Lies(beschluss.ErgebnisBemerkung)));
             }
 
             // Sonst scheitert der Fremdschluessel beim Speichern
             var bekannt = (await _db.Vorgaenge.Select(v => v.Id).ToListAsync(ct)).ToHashSet();
 
+            var ohneVorgang = offen.Count(e => e.Abstimmung.VorgangId is null);
             var verknuepft = 0;
             foreach (var eintrag in offen)
             {
                 var abstimmung = eintrag.Abstimmung;
+                abstimmung.Sitzungsnr ??= VorgangVerknuepfung.SitzungAm(abstimmung.Wahlperiode, abstimmung.Datum, positionen);
+                if (abstimmung.VorgangId is not null)
+                    continue;
                 var ergebnis = eintrag.Ja + eintrag.Nein + eintrag.Enthaltung == 0
                     ? null
                     : new Abstimmungsergebnis(eintrag.Ja, eintrag.Nein, eintrag.Enthaltung);
                 var vorgangId = VorgangVerknuepfung.FindeVorgangId(
-                    abstimmung.Wahlperiode, abstimmung.Sitzungsnr, abstimmung.Titel, positionen, ergebnis);
+                    abstimmung.Wahlperiode, abstimmung.Datum, abstimmung.Titel, positionen, ergebnis);
                 if (vorgangId is null)
                 {
-                    _logger.LogWarning("Kein eindeutiger Vorgang fuer Abstimmung {Sitzung}/{Nummer} \"{Titel}\".",
-                        abstimmung.Sitzungsnr, abstimmung.Abstimmnr, abstimmung.Titel);
+                    _logger.LogWarning("Kein eindeutiger Vorgang fuer Abstimmung vom {Datum} \"{Titel}\".",
+                        abstimmung.Datum, abstimmung.Titel);
                     continue;
                 }
                 if (!bekannt.Contains(vorgangId.Value))
@@ -82,7 +87,7 @@ namespace Pogers.Infrastructure.Services
 
             _logger.LogInformation(
                 "Vorgang-Verknuepfung Wahlperiode {Wahlperiode}: {Verknuepft} von {Offen} verknuepft, {Positionen} namentliche Positionen in der DIP.",
-                wahlperiode, verknuepft, offen.Count, positionen.Count);
+                wahlperiode, verknuepft, ohneVorgang, positionen.Count);
 
             return verknuepft;
         }

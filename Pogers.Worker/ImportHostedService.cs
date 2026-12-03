@@ -1,7 +1,6 @@
 using System.Globalization;
 using Pogers.Core.Services;
 using Pogers.Core.Zeitplanung;
-using Pogers.Infrastructure.Bundestag;
 
 namespace Pogers.Worker
 {
@@ -78,7 +77,8 @@ namespace Pogers.Worker
                 var fehlerfrei = true;
                 try
                 {
-                    await ImportiereAbstimmungenAsync(ct);
+                    using var bereich = _dienste.CreateScope();
+                    await bereich.ServiceProvider.GetRequiredService<IAbstimmungImportService>().ImportAsync(wahlperiode, ct);
                 }
                 catch (Exception fehler) when (fehler is not OperationCanceledException)
                 {
@@ -101,38 +101,6 @@ namespace Pogers.Worker
                 _logger.LogError(fehler, "Der Import ist fehlgeschlagen.");
                 return false;
             }
-        }
-
-        // Alle seit Beginn der Wahlperiode: fuellt eine leere Datenbank und holt nach einem Ausfall nach
-        private async Task ImportiereAbstimmungenAsync(CancellationToken ct)
-        {
-            var beginn = DateOnly.Parse(_konfiguration["WahlperiodeBeginn"] ?? "2025-03-25", CultureInfo.InvariantCulture);
-            var gelesen = 0;
-            var neu = 0;
-
-            using var listenBereich = _dienste.CreateScope();
-            var liste = listenBereich.ServiceProvider.GetRequiredService<IAbstimmungsListeClient>();
-
-            await foreach (var link in liste.GetAbstimmungenAsync(ct))
-            {
-                if (link.Datum < beginn)
-                    break;
-                gelesen++;
-
-                // Eigener Scope je Abstimmung, damit ein Fehler nicht die anderen mitreisst
-                using var bereich = _dienste.CreateScope();
-                try
-                {
-                    if (await bereich.ServiceProvider.GetRequiredService<IAbstimmungImportService>().ImportAsync(link, ct))
-                        neu++;
-                }
-                catch (Exception fehler) when (fehler is not OperationCanceledException)
-                {
-                    _logger.LogError(fehler, "Abstimmung {Url} fehlgeschlagen.", link.XlsxUrl);
-                }
-            }
-
-            _logger.LogInformation("Abstimmungsimport seit {Beginn}: {Neu} von {Gelesen} neu.", beginn, neu, gelesen);
         }
     }
 }

@@ -132,6 +132,56 @@ namespace Pogers.Tests
             Assert.Null(matcher.FindePersonId("Scholz", "Olaf", "SPD"));
         }
 
+        [Theory]
+        [InlineData("BÜNDNIS 90/­DIE GRÜNEN (Bundestag 2025 - 2029)", "BÜNDNIS 90/DIE GRÜNEN")]
+        [InlineData("Die Linke (Bundestag 2025 - 2029)", "DIE LINKE")]
+        public void Fraktionen_von_abgeordnetenwatch_sind_gleich(string abgeordnetenwatch, string dip)
+        {
+            Assert.Equal(PersonenMatcher.NormalisiereFraktion(dip), PersonenMatcher.NormalisiereFraktion(abgeordnetenwatch));
+        }
+
+        [Theory]
+        [InlineData("von Storch", "Beatrix", "Storch", "Beatrix")]
+        [InlineData("de Vries", "Christoph", "Vries", "Christoph")]
+        [InlineData("dos Santos-Wintz", "Catarina", "Santos-Wintz", "Catarina")]
+        [InlineData("van Aken", "Jan", "Aken", "Jan")]
+        [InlineData("Giersch", "Alexis", "Giersch", "Alexis L.")]
+        [InlineData("Wadephul", "Johann", "Wadephul", "Johann David")]
+        [InlineData("Zobel", "Vanessa-Kim", "Zobel", "Vanessa")]
+        [InlineData("Schäfer", "Jamila Anna", "Schäfer", "Jamila")]
+        [InlineData("Arndt", "Michael „Moses“", "Arndt", "Michael")]
+        [InlineData("Gross", "Rainer", "Groß", "Rainer")]
+        [InlineData("Köktürk", "Cansın", "Köktürk", "Cansin")]
+        [InlineData("Kögel", "Jürgen", "Koegel", "Jürgen")]
+        [InlineData("Labitzke Rathert", "Anna Leonore", "Rathert", "Anna")]
+        public void Findet_abweichend_geschriebene_Namen_ueber_Kernnamen(
+            string nachname, string vorname, string dipNachname, string dipVorname)
+        {
+            var matcher = Matcher(new PersonKandidat(1, dipVorname, dipNachname, "SPD"));
+
+            Assert.Equal(1, matcher.FindePersonId(nachname, vorname, "SPD"));
+        }
+
+        [Fact]
+        public void Kernnamen_unterscheiden_Gleichnamige_mit_anderem_Vornamen()
+        {
+            var matcher = Matcher(
+                new PersonKandidat(1, "Alexander", "Hoffmann", "CDU/CSU"),
+                new PersonKandidat(2, "Philip M. A.", "Hoffmann", "SPD"));
+
+            Assert.Equal(2, matcher.FindePersonId("Hoffmann", "Philip", "SPD"));
+        }
+
+        [Fact]
+        public void Kernnamen_greifen_nur_ohne_exakten_Treffer()
+        {
+            var matcher = Matcher(
+                new PersonKandidat(1, "Jan", "Schmidt", "SPD"),
+                new PersonKandidat(2, "Jan Wenzel", "Schmidt", "AfD"));
+
+            Assert.Equal(1, matcher.FindePersonId("Schmidt", "Jan", "AfD"));
+        }
+
         private static PersonenMatcher Matcher(params PersonKandidat[] kandidaten) => new(kandidaten);
     }
 }

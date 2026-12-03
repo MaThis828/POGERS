@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Pogers.Core.Matching
 {
     /// <summary>
-    /// Ordnet einer Abstimmung ihren DIP-Vorgang zu. Sitzung und Ergebnis grenzen die Kandidaten ein,
+    /// Ordnet einer Abstimmung ihren DIP-Vorgang zu. Tag und Ergebnis grenzen die Kandidaten ein,
     /// dann entscheidet der Titel und erst zuletzt das naechstliegende Ergebnis.
     /// </summary>
     public static class VorgangVerknuepfung
@@ -23,7 +23,7 @@ namespace Pogers.Core.Matching
 
         /// <summary>
         /// Anteil der Woerter des kuerzeren Titels, die auch im laengeren vorkommen.
-        /// Nicht Jaccard, weil die DIP-Titel viel laenger sind als die der Abstimmungsliste.
+        /// Nicht Jaccard, weil die DIP-Titel viel laenger sind als die von abgeordnetenwatch.
         /// </summary>
         public static double Titelaehnlichkeit(string a, string b)
         {
@@ -39,10 +39,10 @@ namespace Pogers.Core.Matching
         /// <summary>
         /// Id des Vorgangs oder null, wenn er nicht sicher bestimmbar ist
         /// </summary>
-        public static int? FindeVorgangId(int wahlperiode, int sitzungsnr, string titel,
+        public static int? FindeVorgangId(int wahlperiode, DateOnly datum, string titel,
             IReadOnlyList<AbstimmungsPosition> positionen, Abstimmungsergebnis? ergebnis = null)
         {
-            var inSitzung = positionen.Where(p => p.Wahlperiode == wahlperiode && p.Sitzungsnr == sitzungsnr).ToList();
+            var inSitzung = AmTag(wahlperiode, datum, positionen).ToList();
 
             if (ergebnis is not null)
             {
@@ -69,6 +69,15 @@ namespace Pogers.Core.Matching
         }
 
         /// <summary>
+        /// Plenarsitzung an diesem Tag oder null, wenn die DIP keine oder mehrere kennt
+        /// </summary>
+        public static int? SitzungAm(int wahlperiode, DateOnly datum, IReadOnlyList<AbstimmungsPosition> positionen)
+        {
+            var sitzungen = AmTag(wahlperiode, datum, positionen).Select(p => p.Sitzungsnr).Distinct().ToList();
+            return sitzungen.Count == 1 ? sitzungen[0] : null;
+        }
+
+        /// <summary>
         /// Sitzung aus einer Plenarprotokoll-Fundstelle wie "21/90". Drucksachen des Bundesrats fallen raus.
         /// </summary>
         public static int? LiesSitzungsnummer(string? dokumentnummer, int wahlperiode)
@@ -82,6 +91,10 @@ namespace Pogers.Core.Matching
 
             return int.TryParse(teile[1], NumberStyles.None, CultureInfo.InvariantCulture, out var sitzung) ? sitzung : null;
         }
+
+        private static IEnumerable<AbstimmungsPosition> AmTag(
+            int wahlperiode, DateOnly datum, IEnumerable<AbstimmungsPosition> positionen) =>
+            positionen.Where(p => p.Wahlperiode == wahlperiode && p.Datum == datum);
 
         private static int? WaehleNachTitel(string titel, IEnumerable<AbstimmungsPosition> positionen, double schwelle)
         {

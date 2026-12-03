@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Pogers.Core.Services;
-using Pogers.Infrastructure.Bundestag;
+using Pogers.Infrastructure.Abgeordnetenwatch;
 using Pogers.Infrastructure.Dip;
 using Pogers.Infrastructure.Http;
 using Pogers.Infrastructure.Services;
@@ -37,7 +37,7 @@ namespace Pogers.Infrastructure
         }
 
         /// <summary>
-        /// Import aus der DIP-API. Braucht nur der Worker, darum prueft nur er den Key.
+        /// Import aus DIP und abgeordnetenwatch. Braucht nur der Worker, darum prueft nur er den Key.
         /// </summary>
         public static IServiceCollection AddImport(
             this IServiceCollection dienste, IConfiguration konfiguration)
@@ -55,7 +55,8 @@ namespace Pogers.Infrastructure
             dienste.AddScoped<IPersonImportService, PersonImportService>();
             dienste.AddScoped<IVorgangImportService, VorgangImportService>();
 
-            dienste.AddHttpClient<IAbstimmungsListeClient, AbstimmungsListeClient>().MitFairUse(drosselung);
+            dienste.AddOptions<AbgeordnetenwatchOptions>().Bind(konfiguration.GetSection("Abgeordnetenwatch"));
+            dienste.AddHttpClient<IAbgeordnetenwatchClient, AbgeordnetenwatchClient>().MitFairUse(drosselung);
             dienste.AddScoped<IAbstimmungImportService, AbstimmungImportService>();
             dienste.AddScoped<IVorgangZuordnungService, VorgangZuordnungService>();
 

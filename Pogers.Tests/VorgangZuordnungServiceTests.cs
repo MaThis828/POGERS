@@ -21,6 +21,44 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Gleicht_ueber_das_Datum_ab_und_traegt_die_Sitzung_nach()
+        {
+            using var db = await BefuellteDbAsync();
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(2, "Entwurf eines Gesetzes zur Förderung des Sports", "21/89", datum: "2026-07-09"),
+                TestFactory.Vorgangsposition(337050, "Ganz anderer Titel", "21/90")));
+            using (var ctx = db.NewContext())
+            {
+                ctx.Vorgaenge.Add(new Vorgang { Id = 2, Titel = "Entwurf eines Gesetzes zur Förderung des Sports" });
+                await ctx.SaveChangesAsync();
+            }
+
+            Assert.Equal(1, await VerknuepfeAsync(db, handler));
+
+            using var pruef = db.NewContext();
+            var abstimmung = await pruef.Abstimmungen.SingleAsync();
+            Assert.Equal((337050, 90), (abstimmung.VorgangId, abstimmung.Sitzungsnr));
+        }
+
+        [Fact]
+        public async Task Traegt_die_Sitzung_auch_bei_schon_verknuepften_Abstimmungen_nach()
+        {
+            using var db = await BefuellteDbAsync();
+            using (var ctx = db.NewContext())
+            {
+                (await ctx.Abstimmungen.SingleAsync()).VorgangId = 337050;
+                await ctx.SaveChangesAsync();
+            }
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null,
+                TestFactory.Vorgangsposition(337050, "Sportfördergesetz", "21/90")));
+
+            await VerknuepfeAsync(db, handler);
+
+            using var pruef = db.NewContext();
+            Assert.Equal(90, (await pruef.Abstimmungen.SingleAsync()).Sitzungsnr);
+        }
+
+        [Fact]
         public async Task Ignoriert_Positionen_ohne_namentliche_Abstimmung()
         {
             using var db = await BefuellteDbAsync();
@@ -82,7 +120,9 @@ namespace Pogers.Tests
             using var db = await BefuellteDbAsync();
             using (var ctx = db.NewContext())
             {
-                (await ctx.Abstimmungen.SingleAsync()).VorgangId = 337050;
+                var abstimmung = await ctx.Abstimmungen.SingleAsync();
+                abstimmung.VorgangId = 337050;
+                abstimmung.Sitzungsnr = 90;
                 await ctx.SaveChangesAsync();
             }
             var handler = new FakeHttpMessageHandler();
@@ -98,7 +138,7 @@ namespace Pogers.Tests
             ctx.Vorgaenge.Add(new Vorgang { Id = 337050, Titel = "Entwurf eines Gesetzes zur Förderung des Sports" });
             ctx.Abstimmungen.Add(new Abstimmung
             {
-                Wahlperiode = 21, Sitzungsnr = 90, Abstimmnr = 1,
+                AbgeordnetenwatchId = 6783, Wahlperiode = 21,
                 Titel = "Sportfördergesetz der Bundesregierung", Datum = new DateOnly(2026, 7, 10)
             });
             await ctx.SaveChangesAsync();

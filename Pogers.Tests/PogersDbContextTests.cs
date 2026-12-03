@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Pogers.Core.Entities;
+using Pogers.Infrastructure;
 
 namespace Pogers.Tests
 {
@@ -111,14 +112,82 @@ namespace Pogers.Tests
         }
 
         [Fact]
-        public async Task Abstimmung_ist_je_Wahlperiode_Sitzung_und_Nummer_eindeutig()
+        public async Task Abstimmung_ist_je_abgeordnetenwatch_Id_eindeutig()
         {
             using var db = new TestDb();
             using var ctx = db.NewContext();
-            ctx.Abstimmungen.Add(Abstimmung(21, 90, 1));
-            ctx.Abstimmungen.Add(Abstimmung(21, 90, 1));
+            ctx.Abstimmungen.Add(Abstimmung(6783));
+            ctx.Abstimmungen.Add(Abstimmung(6783));
 
             await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
+        }
+
+        [Fact]
+        public async Task Abstimmungen_derselben_Sitzung_und_ohne_Sitzung_sind_erlaubt()
+        {
+            using var db = new TestDb();
+            using var ctx = db.NewContext();
+            ctx.Abstimmungen.AddRange(Abstimmung(1), Abstimmung(2), Abstimmung(3, sitzung: 90), Abstimmung(4, sitzung: 90));
+
+            await ctx.SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task Mandats_Id_von_abgeordnetenwatch_ist_eindeutig_wenn_gesetzt()
+        {
+            using var db = new TestDb();
+            using var ctx = db.NewContext();
+            ctx.Personen.AddRange(Person(1, "A", "A"), Person(2, "B", "B"), Person(3, "C", "C"), Person(4, "D", "D"));
+            ctx.PersonWahlperioden.AddRange(
+                new PersonWahlperiode { PersonId = 1, Wahlperiode = 21 },
+                new PersonWahlperiode { PersonId = 2, Wahlperiode = 21 });
+            await ctx.SaveChangesAsync();
+
+            ctx.PersonWahlperioden.AddRange(
+                new PersonWahlperiode { PersonId = 3, Wahlperiode = 21, AbgeordnetenwatchMandatId = 70826 },
+                new PersonWahlperiode { PersonId = 4, Wahlperiode = 21, AbgeordnetenwatchMandatId = 70826 });
+
+            await Assert.ThrowsAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
+        }
+
+        [Fact]
+        public async Task Stimme_merkt_sich_die_Fraktion_zum_Zeitpunkt_der_Abstimmung()
+        {
+            using var db = new TestDb();
+            using (var ctx = db.NewContext())
+            {
+                ctx.Stimmen.Add(new Stimme
+                {
+                    Person = Person(1, "Olaf", "Scholz"),
+                    Abstimmung = Abstimmung(1),
+                    Fraktion = new Fraktion { Name = "SPD" },
+                    Ergebnis = VoteResult.Ja
+                });
+                await ctx.SaveChangesAsync();
+            }
+
+            using var pruef = db.NewContext();
+            Assert.Equal("SPD", (await pruef.Stimmen.Include(s => s.Fraktion).SingleAsync()).Fraktion!.Name);
+        }
+
+        [Fact]
+        public async Task Migration_loescht_die_alten_Abstimmungen_aus_der_XLSX()
+        {
+            using var verbindung = new Microsoft.Data.Sqlite.SqliteConnection("DataSource=:memory:");
+            verbindung.Open();
+            using var ctx = new PogersDbContext(new DbContextOptionsBuilder<PogersDbContext>().UseSqlite(verbindung).Options);
+            var migrator = ctx.GetService<IMigrator>();
+            await migrator.MigrateAsync("FraktionOptional");
+            await ctx.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Personen (Id, Vorname, Nachname) VALUES (1, 'Olaf', 'Scholz');" +
+                "INSERT INTO Abstimmungen (Id, Wahlperiode, Sitzungsnr, Abstimmnr, Titel, Datum) VALUES (1, 21, 90, 1, 'Alt', '2026-07-10');" +
+                "INSERT INTO Stimmen (Id, AbstimmungId, PersonId, Ergebnis) VALUES (1, 1, 1, 'Ja');");
+
+            await migrator.MigrateAsync();
+
+            Assert.Equal(0, await ctx.Abstimmungen.CountAsync());
+            Assert.Equal(0, await ctx.Stimmen.CountAsync());
+            Assert.Equal(1, await ctx.Personen.CountAsync());
         }
 
         [Fact]
@@ -127,7 +196,7 @@ namespace Pogers.Tests
             using var db = new TestDb();
             using var ctx = db.NewContext();
             var person = Person(1, "Olaf", "Scholz");
-            var abstimmung = Abstimmung(21, 90, 1);
+            var abstimmung = Abstimmung(1);
             ctx.Stimmen.Add(new Stimme { Person = person, Abstimmung = abstimmung, Ergebnis = VoteResult.Ja });
             ctx.Stimmen.Add(new Stimme { Person = person, Abstimmung = abstimmung, Ergebnis = VoteResult.Nein });
 
@@ -143,7 +212,7 @@ namespace Pogers.Tests
                 ctx.Stimmen.Add(new Stimme
                 {
                     Person = Person(1, "Olaf", "Scholz"),
-                    Abstimmung = Abstimmung(21, 90, 1),
+                    Abstimmung = Abstimmung(1),
                     Ergebnis = VoteResult.Enthaltung
                 });
                 await ctx.SaveChangesAsync();
@@ -163,7 +232,7 @@ namespace Pogers.Tests
             using var db = new TestDb();
             using (var ctx = db.NewContext())
             {
-                var abstimmung = Abstimmung(21, 90, 1);
+                var abstimmung = Abstimmung(1);
                 abstimmung.Vorgang = new Vorgang { Id = 1, Titel = "Sportfoerdergesetz" };
                 ctx.Abstimmungen.Add(abstimmung);
                 await ctx.SaveChangesAsync();
@@ -180,12 +249,12 @@ namespace Pogers.Tests
         private static Person Person(int id, string vorname, string nachname) =>
             new() { Id = id, Vorname = vorname, Nachname = nachname };
 
-        private static Abstimmung Abstimmung(int wahlperiode, int sitzung, int nummer) =>
+        private static Abstimmung Abstimmung(int abgeordnetenwatchId, int? sitzung = null) =>
             new()
             {
-                Wahlperiode = wahlperiode,
+                AbgeordnetenwatchId = abgeordnetenwatchId,
+                Wahlperiode = 21,
                 Sitzungsnr = sitzung,
-                Abstimmnr = nummer,
                 Titel = "Testabstimmung",
                 Datum = new DateOnly(2026, 7, 10)
             };

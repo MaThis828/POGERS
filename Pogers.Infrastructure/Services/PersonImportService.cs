@@ -69,7 +69,7 @@ namespace Pogers.Infrastructure.Services
                     person.Wahlperioden.Add(mitgliedschaft);
                 }
 
-                // Ohne Angabe bleibt eine bekannte Fraktion stehen, z. B. aus den Abstimmungslisten
+                // Ohne Angabe bleibt eine bekannte Fraktion stehen, z. B. von abgeordnetenwatch
                 var fraktionsname = LiesFraktion(dto, wahlperiode);
                 if (fraktionsname is not null)
                     mitgliedschaft.Fraktion = HoleOderLegeAn(fraktionsname, fraktionen);
