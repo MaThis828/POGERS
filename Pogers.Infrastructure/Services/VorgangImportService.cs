@@ -24,7 +24,7 @@ namespace Pogers.Infrastructure.Services
             _logger = logger;
         }
 
-        public async Task<ImportBilanz> ImportAsync(int wahlperiode, CancellationToken ct = default)
+        public async Task<ImportBilanz> ImportAsync(int wahlperiode, DateTimeOffset? geaendertSeit = null, CancellationToken ct = default)
         {
             // Rund 20.000 Vorgaenge je Wahlperiode: einmal laden statt je Vorgang abfragen.
             // Ohne Wahlperioden-Filter, sonst kollidiert ein Vorgang mit geaenderter Wahlperiode beim Anlegen.
@@ -33,7 +33,7 @@ namespace Pogers.Infrastructure.Services
             var angelegt = 0;
             var aktualisiert = 0;
 
-            await foreach (var dto in _client.GetVorgaengeAsync(wahlperiode, ct))
+            await foreach (var dto in _client.GetVorgaengeAsync(wahlperiode, geaendertSeit, ct))
             {
                 if (!int.TryParse(dto.Id, out var id))
                 {
@@ -63,8 +63,8 @@ namespace Pogers.Infrastructure.Services
             await _db.SaveChangesAsync(ct);
 
             _logger.LogInformation(
-                "Vorgangsimport Wahlperiode {Wahlperiode}: {Angelegt} angelegt, {Aktualisiert} aktualisiert.",
-                wahlperiode, angelegt, aktualisiert);
+                "Vorgangsimport Wahlperiode {Wahlperiode} {Umfang}: {Angelegt} angelegt, {Aktualisiert} aktualisiert.",
+                wahlperiode, geaendertSeit is null ? "vollstaendig" : $"seit {geaendertSeit:u}", angelegt, aktualisiert);
 
             return new ImportBilanz(angelegt, aktualisiert);
         }

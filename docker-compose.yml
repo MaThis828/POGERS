@@ -2,7 +2,7 @@
 # Anleitung: deploy/README.md
 
 services:
-  # Migriert die Datenbank, importiert beim Start und danach taeglich um IMPORT_UHRZEIT
+  # Migriert die Datenbank und importiert taeglich um IMPORT_UHRZEIT, beim Start nur nach einem verpassten Termin
   worker:
     build:
       context: .

@@ -23,11 +23,15 @@ namespace Pogers.Infrastructure.Dip
         public IAsyncEnumerable<PersonDto> GetPersonenAsync(int wahlperiode, CancellationToken ct = default) =>
             HoleAlleSeitenAsync<PersonDto>("person", $"f.wahlperiode={wahlperiode}", ct);
 
-        public IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(int wahlperiode, CancellationToken ct = default) =>
-            HoleAlleSeitenAsync<VorgangDto>("vorgang", $"f.wahlperiode={wahlperiode}", ct);
+        public IAsyncEnumerable<VorgangDto> GetVorgaengeAsync(
+            int wahlperiode, DateTimeOffset? geaendertSeit = null, CancellationToken ct = default) =>
+            HoleAlleSeitenAsync<VorgangDto>("vorgang", $"f.wahlperiode={wahlperiode}" +
+                (geaendertSeit is { } seit ? $"&f.aktualisiert.start={seit.UtcDateTime:yyyy-MM-ddTHH:mm:ss}Z" : ""), ct);
 
-        public IAsyncEnumerable<VorgangspositionDto> GetVorgangspositionenAsync(int wahlperiode, CancellationToken ct = default) =>
-            HoleAlleSeitenAsync<VorgangspositionDto>("vorgangsposition", $"f.wahlperiode={wahlperiode}&f.dokumentart=Plenarprotokoll", ct);
+        public IAsyncEnumerable<VorgangspositionDto> GetVorgangspositionenAsync(
+            int wahlperiode, DateOnly? ab = null, CancellationToken ct = default) =>
+            HoleAlleSeitenAsync<VorgangspositionDto>("vorgangsposition", $"f.wahlperiode={wahlperiode}&f.dokumentart=Plenarprotokoll" +
+                (ab is { } tag ? $"&f.datum.start={tag:yyyy-MM-dd}" : ""), ct);
 
         // Manche Abgeordnete fuehrt die DIP ohne aktuelle Wahlperiode
         public IAsyncEnumerable<PersonDto> SuchePersonenAsync(string name, CancellationToken ct = default) =>

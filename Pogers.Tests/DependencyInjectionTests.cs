@@ -73,6 +73,7 @@ namespace Pogers.Tests
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IVorgangImportService>());
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IAbstimmungImportService>());
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IVorgangZuordnungService>());
+            Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IImportLaufService>());
             Assert.Equal("https://dip.test/api/v1",
                 anbieter.GetRequiredService<IOptions<DipApiOptions>>().Value.BaseUrl);
         }
@@ -134,6 +135,35 @@ namespace Pogers.Tests
 
             Assert.Equal(2, handler.AngefragteUrls.Count);
             Assert.True(uhr.ElapsedMilliseconds >= 250, $"Nur {uhr.ElapsedMilliseconds} ms gewartet");
+        }
+
+        [Fact]
+        public async Task AddImport_bricht_einen_haengenden_Versuch_bei_abgeordnetenwatch_nach_der_eingestellten_Zeit_ab()
+        {
+            var handler = new FakeHttpMessageHandler()
+                .RespondWithJsonAfter(TimeSpan.FromSeconds(10), AwDaten.Seite())
+                .RespondWithJson(AwDaten.Seite(AwDaten.Stimme(1, 70826, "yes")));
+            var konfiguration = new ConfigurationBuilder()
+                .AddConfiguration(Konfiguration())
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Abgeordnetenwatch:VersuchSekunden"] = "0.3" })
+                .Build();
+            using var anbieter = Baue(d =>
+            {
+                d.AddPersistence(konfiguration).AddImport(konfiguration);
+                d.AddHttpClient<IAbgeordnetenwatchClient, AbgeordnetenwatchClient>().ConfigurePrimaryHttpMessageHandler(() => handler);
+            });
+
+            var stimmen = await anbieter.GetRequiredService<IAbgeordnetenwatchClient>().GetStimmenAsync(6783);
+
+            Assert.Single(stimmen);
+            Assert.Equal(2, handler.AngefragteUrls.Count);
+        }
+
+        [Fact]
+        public void Abgeordnetenwatch_bekommt_mehr_Zeit_je_Versuch_als_die_DIP()
+        {
+            Assert.Equal(60, new AbgeordnetenwatchOptions().VersuchSekunden);
+            Assert.Equal(30, new DipApiOptions().VersuchSekunden);
         }
 
         [Fact]

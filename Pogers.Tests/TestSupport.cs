@@ -46,34 +46,47 @@ namespace Pogers.Tests
     /// </summary>
     public sealed class FakeHttpMessageHandler : HttpMessageHandler
     {
-        private readonly Queue<HttpResponseMessage> _antworten = new();
+        private readonly Queue<Func<CancellationToken, Task<HttpResponseMessage>>> _antworten = new();
 
         public List<string> AngefragteUrls { get; } = new();
         public List<string?> AuthorizationHeader { get; } = new();
 
         public FakeHttpMessageHandler RespondWithJson(string json)
         {
-            _antworten.Enqueue(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
-            });
-            return this;
+            return Antworte(_ => Task.FromResult(Json(json)));
         }
+
+        /// <summary>Antwortet erst nach der Verzoegerung, ein Abbruch vorher wirkt wie beim echten Server</summary>
+        public FakeHttpMessageHandler RespondWithJsonAfter(TimeSpan verzoegerung, string json) =>
+            Antworte(async ct =>
+            {
+                await Task.Delay(verzoegerung, ct);
+                return Json(json);
+            });
 
         public FakeHttpMessageHandler RespondWithHtml(string html, HttpStatusCode status = HttpStatusCode.OK)
         {
-            _antworten.Enqueue(new HttpResponseMessage(status)
+            return Antworte(_ => Task.FromResult(new HttpResponseMessage(status)
             {
                 Content = new StringContent(html, Encoding.UTF8, "text/html")
-            });
-            return this;
+            }));
         }
 
         public FakeHttpMessageHandler RespondWith(HttpStatusCode status)
         {
-            _antworten.Enqueue(new HttpResponseMessage(status));
+            return Antworte(_ => Task.FromResult(new HttpResponseMessage(status)));
+        }
+
+        private FakeHttpMessageHandler Antworte(Func<CancellationToken, Task<HttpResponseMessage>> antwort)
+        {
+            _antworten.Enqueue(antwort);
             return this;
         }
+
+        private static HttpResponseMessage Json(string json) => new(HttpStatusCode.OK)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
 
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage anfrage, CancellationToken cancellationToken)
@@ -84,7 +97,7 @@ namespace Pogers.Tests
             if (_antworten.Count == 0)
                 throw new InvalidOperationException($"Keine Antwort vorbereitet fuer {anfrage.RequestUri}.");
 
-            return Task.FromResult(_antworten.Dequeue());
+            return _antworten.Dequeue()(cancellationToken);
         }
 
         public HttpClient CreateClient() => new(this);

@@ -69,6 +69,38 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Vorgaenge_seit_einem_Zeitpunkt_filtert_nach_Aktualisierung_in_UTC()
+        {
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null));
+
+            await TestFactory.DipClient(handler.CreateClient())
+                .GetVorgaengeAsync(21, new DateTimeOffset(2026, 12, 2, 23, 0, 0, TimeSpan.FromHours(1))).ToListAsync();
+
+            Assert.Contains("f.wahlperiode=21&f.aktualisiert.start=2026-12-02T22:00:00Z", handler.AngefragteUrls[0]);
+        }
+
+        [Fact]
+        public async Task Vorgaenge_ohne_Zeitpunkt_holt_alle()
+        {
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null));
+
+            await TestFactory.DipClient(handler.CreateClient()).GetVorgaengeAsync(21).ToListAsync();
+
+            Assert.DoesNotContain("f.aktualisiert", handler.AngefragteUrls[0]);
+        }
+
+        [Fact]
+        public async Task Vorgangspositionen_ab_einem_Tag_filtert_nach_Datum()
+        {
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null));
+
+            await TestFactory.DipClient(handler.CreateClient())
+                .GetVorgangspositionenAsync(21, new DateOnly(2026, 11, 26)).ToListAsync();
+
+            Assert.Contains("f.dokumentart=Plenarprotokoll&f.datum.start=2026-11-26", handler.AngefragteUrls[0]);
+        }
+
+        [Fact]
         public async Task Vorgangspositionen_nur_aus_Plenarprotokollen_der_Wahlperiode()
         {
             var handler = new FakeHttpMessageHandler()

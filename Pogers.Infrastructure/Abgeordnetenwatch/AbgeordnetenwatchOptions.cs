@@ -9,5 +9,8 @@ namespace Pogers.Infrastructure.Abgeordnetenwatch
 
         // Wahlperiode des Bundestags auf die parliament_period von abgeordnetenwatch
         public Dictionary<int, int> Perioden { get; set; } = new() { [21] = 161 };
+
+        // Tagsueber braucht der Server unter Last bis zu 30 s fuer eine Antwort
+        public double VersuchSekunden { get; set; } = 60;
     }
 }

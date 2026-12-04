@@ -51,12 +51,18 @@ namespace Pogers.Infrastructure
 
             var drosselung = konfiguration.GetSection("Drosselung").Get<DrosselungOptions>() ?? new DrosselungOptions();
 
-            dienste.AddHttpClient<IDipApiClient, DipApiClient>().MitFairUse(drosselung);
+            var dip = konfiguration.GetSection("DipApi").Get<DipApiOptions>() ?? new DipApiOptions();
+            var aw = konfiguration.GetSection("Abgeordnetenwatch").Get<AbgeordnetenwatchOptions>() ?? new AbgeordnetenwatchOptions();
+
+            dienste.AddSingleton(TimeProvider.System);
+            dienste.AddScoped<IImportLaufService, ImportLaufService>();
+
+            dienste.AddHttpClient<IDipApiClient, DipApiClient>().MitFairUse(drosselung, dip.VersuchSekunden);
             dienste.AddScoped<IPersonImportService, PersonImportService>();
             dienste.AddScoped<IVorgangImportService, VorgangImportService>();
 
             dienste.AddOptions<AbgeordnetenwatchOptions>().Bind(konfiguration.GetSection("Abgeordnetenwatch"));
-            dienste.AddHttpClient<IAbgeordnetenwatchClient, AbgeordnetenwatchClient>().MitFairUse(drosselung);
+            dienste.AddHttpClient<IAbgeordnetenwatchClient, AbgeordnetenwatchClient>().MitFairUse(drosselung, aw.VersuchSekunden);
             dienste.AddScoped<IAbstimmungImportService, AbstimmungImportService>();
             dienste.AddScoped<IVorgangZuordnungService, VorgangZuordnungService>();
 
@@ -65,10 +71,10 @@ namespace Pogers.Infrastructure
 
         // Wiederholt 5xx, 408, 429 und Zeitueberschreitungen. Die Drosselung sitzt innen,
         // damit auch jede Wiederholung den Mindestabstand einhaelt.
-        private static IHttpClientBuilder MitFairUse(this IHttpClientBuilder client, DrosselungOptions regeln)
+        private static IHttpClientBuilder MitFairUse(this IHttpClientBuilder client, DrosselungOptions regeln, double versuchSekunden)
         {
             var bei429 = TimeSpan.FromSeconds(regeln.WartezeitBei429Sekunden);
-            var versuch = TimeSpan.FromSeconds(30);
+            var versuch = TimeSpan.FromSeconds(versuchSekunden);
 
             // Die Gesamtzeit regeln die Wiederholungen, nicht das Standard-Timeout von 100 s
             client.ConfigureHttpClient(http => http.Timeout = Timeout.InfiniteTimeSpan);

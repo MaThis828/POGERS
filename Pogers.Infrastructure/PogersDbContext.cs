@@ -16,6 +16,7 @@ namespace Pogers.Infrastructure
         public DbSet<Vorgang> Vorgaenge => Set<Vorgang>();
         public DbSet<Abstimmung> Abstimmungen => Set<Abstimmung>();
         public DbSet<Stimme> Stimmen => Set<Stimme>();
+        public DbSet<ImportLauf> ImportLaeufe => Set<ImportLauf>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -88,6 +89,8 @@ namespace Pogers.Infrastructure
                  .HasForeignKey(s => s.FraktionId)
                  .OnDelete(DeleteBehavior.Restrict);
             });
+
+            modelBuilder.Entity<ImportLauf>(e => e.HasIndex(l => new { l.Wahlperiode, l.Erfolgreich }));
         }
     }
 }

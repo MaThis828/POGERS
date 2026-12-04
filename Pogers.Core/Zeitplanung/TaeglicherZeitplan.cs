@@ -20,6 +20,18 @@ namespace Pogers.Core.Zeitplanung
             }
         }
 
+        /// <summary>
+        /// Faellig, wenn seit dem letzten erfolgreichen Lauf ein Termin verstrichen ist
+        /// </summary>
+        public static bool ImportFaellig(DateTimeOffset? letzterErfolg, DateTimeOffset jetzt, TimeOnly uhrzeit, TimeZoneInfo zone)
+        {
+            if (letzterErfolg is null)
+                return true;
+
+            var letzterTermin = NaechsterLauf(letzterErfolg.Value, uhrzeit, zone);
+            return letzterTermin <= jetzt;
+        }
+
         private static DateTimeOffset ZeitpunktInZone(DateOnly tag, TimeOnly uhrzeit, TimeZoneInfo zone)
         {
             var lokal = tag.ToDateTime(uhrzeit);

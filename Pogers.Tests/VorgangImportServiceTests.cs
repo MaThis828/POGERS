@@ -84,14 +84,25 @@ namespace Pogers.Tests
             Assert.Contains("/vorgang?f.wahlperiode=20", handler.AngefragteUrls[0]);
         }
 
+        [Fact]
+        public async Task Holt_mit_Zeitpunkt_nur_die_seitdem_geaenderten_Vorgaenge()
+        {
+            using var db = new TestDb();
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null));
+
+            await ImportiereAsync(db, handler, geaendertSeit: new DateTimeOffset(2026, 12, 3, 3, 0, 0, TimeSpan.Zero));
+
+            Assert.Contains("f.aktualisiert.start=2026-12-03T03:00:00Z", handler.AngefragteUrls[0]);
+        }
+
         private static async Task<ImportBilanz> ImportiereAsync(
-            TestDb db, FakeHttpMessageHandler handler, int wahlperiode = 21)
+            TestDb db, FakeHttpMessageHandler handler, int wahlperiode = 21, DateTimeOffset? geaendertSeit = null)
         {
             using var ctx = db.NewContext();
             var dienst = new VorgangImportService(
                 TestFactory.DipClient(handler.CreateClient()), ctx, TestFactory.Logger<VorgangImportService>());
 
-            return await dienst.ImportAsync(wahlperiode);
+            return await dienst.ImportAsync(wahlperiode, geaendertSeit);
         }
     }
 }

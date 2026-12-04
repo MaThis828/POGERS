@@ -39,8 +39,10 @@ namespace Pogers.Infrastructure.Services
             if (offen.Count == 0)
                 return 0;
 
+            // Ab dem Vortag, weil Sitzungen ueber Mitternacht in der DIP am Sitzungstag stehen
+            var ab = offen.Min(e => e.Abstimmung.Datum).AddDays(-1);
             var positionen = new List<AbstimmungsPosition>();
-            await foreach (var dto in _client.GetVorgangspositionenAsync(wahlperiode, ct))
+            await foreach (var dto in _client.GetVorgangspositionenAsync(wahlperiode, ab, ct))
             {
                 var sitzung = VorgangVerknuepfung.LiesSitzungsnummer(dto.Fundstelle?.Dokumentnummer, wahlperiode);
                 if (sitzung is null || dto.Fundstelle?.Datum is not { } datum || !int.TryParse(dto.VorgangId, out var vorgangId))

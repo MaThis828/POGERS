@@ -164,6 +164,25 @@ namespace Pogers.Tests
             Assert.Empty(handler.AngefragteUrls);
         }
 
+        [Fact]
+        public async Task Fragt_Positionen_erst_ab_dem_Vortag_der_fruehesten_offenen_Abstimmung_ab()
+        {
+            using var db = await BefuellteDbAsync();
+            using (var ctx = db.NewContext())
+            {
+                ctx.Abstimmungen.Add(new Abstimmung
+                {
+                    AbgeordnetenwatchId = 6784, Wahlperiode = 21, Titel = "Spaeter", Datum = new DateOnly(2026, 11, 27)
+                });
+                await ctx.SaveChangesAsync();
+            }
+            var handler = new FakeHttpMessageHandler().RespondWithJson(TestFactory.Seite(null));
+
+            await VerknuepfeAsync(db, handler);
+
+            Assert.Contains("f.datum.start=2026-07-09", handler.AngefragteUrls[0]);
+        }
+
         private static async Task<TestDb> BefuellteDbAsync(string? erklaerung = null)
         {
             var db = new TestDb();

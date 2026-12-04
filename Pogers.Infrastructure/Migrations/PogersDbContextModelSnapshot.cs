@@ -82,6 +82,31 @@ namespace Pogers.Infrastructure.Migrations
                     b.ToTable("Fraktionen");
                 });
 
+            modelBuilder.Entity("Pogers.Core.Entities.ImportLauf", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("Beginn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("Ende")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Erfolgreich")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Wahlperiode")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Wahlperiode", "Erfolgreich");
+
+                    b.ToTable("ImportLaeufe");
+                });
+
             modelBuilder.Entity("Pogers.Core.Entities.Person", b =>
                 {
                     b.Property<int>("Id")
