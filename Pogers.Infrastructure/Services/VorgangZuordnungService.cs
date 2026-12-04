@@ -48,7 +48,7 @@ namespace Pogers.Infrastructure.Services
 
                 foreach (var beschluss in dto.NamentlicheBeschluesse)
                     positionen.Add(new AbstimmungsPosition(vorgangId, wahlperiode, datum, sitzung.Value, dto.Titel,
-                        Abstimmungsergebnis.Lies(beschluss.ErgebnisBemerkung)));
+                        Abstimmungsergebnis.Lies(beschluss.ErgebnisBemerkung), VorgangVerknuepfung.LiesDrucksachen(beschluss.Dokumentnummer)));
             }
 
             // Sonst scheitert der Fremdschluessel beim Speichern
@@ -59,28 +59,29 @@ namespace Pogers.Infrastructure.Services
             foreach (var eintrag in offen)
             {
                 var abstimmung = eintrag.Abstimmung;
-                abstimmung.Sitzungsnr ??= VorgangVerknuepfung.SitzungAm(abstimmung.Wahlperiode, abstimmung.Datum, positionen);
-                if (abstimmung.VorgangId is not null)
-                    continue;
-                var ergebnis = eintrag.Ja + eintrag.Nein + eintrag.Enthaltung == 0
-                    ? null
-                    : new Abstimmungsergebnis(eintrag.Ja, eintrag.Nein, eintrag.Enthaltung);
-                var vorgangId = VorgangVerknuepfung.FindeVorgangId(
-                    abstimmung.Wahlperiode, abstimmung.Datum, abstimmung.Titel, positionen, ergebnis);
-                if (vorgangId is null)
+                if (abstimmung.VorgangId is null)
                 {
-                    _logger.LogWarning("Kein eindeutiger Vorgang fuer Abstimmung vom {Datum} \"{Titel}\".",
-                        abstimmung.Datum, abstimmung.Titel);
-                    continue;
-                }
-                if (!bekannt.Contains(vorgangId.Value))
-                {
-                    _logger.LogWarning("Vorgang {Id} fuer \"{Titel}\" ist nicht importiert.", vorgangId, abstimmung.Titel);
-                    continue;
+                    var ergebnis = eintrag.Ja + eintrag.Nein + eintrag.Enthaltung == 0
+                        ? null
+                        : new Abstimmungsergebnis(eintrag.Ja, eintrag.Nein, eintrag.Enthaltung);
+                    var vorgangId = VorgangVerknuepfung.FindeVorgangId(abstimmung.Wahlperiode, abstimmung.Datum, abstimmung.Titel,
+                        positionen, ergebnis, VorgangVerknuepfung.LiesDrucksachen(abstimmung.Erklaerung));
+
+                    if (vorgangId is null)
+                        _logger.LogWarning("Kein eindeutiger Vorgang fuer Abstimmung vom {Datum} \"{Titel}\".",
+                            abstimmung.Datum, abstimmung.Titel);
+                    else if (!bekannt.Contains(vorgangId.Value))
+                        _logger.LogWarning("Vorgang {Id} fuer \"{Titel}\" ist nicht importiert.", vorgangId, abstimmung.Titel);
+                    else
+                    {
+                        abstimmung.VorgangId = vorgangId;
+                        verknuepft++;
+                    }
                 }
 
-                abstimmung.VorgangId = vorgangId;
-                verknuepft++;
+                // Nach der Verknuepfung, weil die Sitzung vom Vortag nur ueber den Vorgang sicher ist
+                abstimmung.Sitzungsnr ??= VorgangVerknuepfung.SitzungAm(
+                    abstimmung.Wahlperiode, abstimmung.Datum, positionen, abstimmung.VorgangId);
             }
 
             await _db.SaveChangesAsync(ct);

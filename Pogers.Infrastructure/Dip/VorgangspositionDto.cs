@@ -24,9 +24,11 @@ namespace Pogers.Infrastructure.Dip
         [property: JsonPropertyName("datum")] DateOnly? Datum = null);
 
     /// <summary>
-    /// Die Bemerkung enthaelt bei namentlichen Abstimmungen das Ergebnis, z. B. "434:128:0"
+    /// Die Bemerkung enthaelt bei namentlichen Abstimmungen das Ergebnis, z. B. "434:128:0",
+    /// die Dokumentnummer die beschlossenen Drucksachen, z. B. "21/3873, 21/8475"
     /// </summary>
     public record BeschlussfassungDto(
         [property: JsonPropertyName("abstimmungsart")] string? Abstimmungsart,
-        [property: JsonPropertyName("abstimm_ergebnis_bemerkung")] string? ErgebnisBemerkung);
+        [property: JsonPropertyName("abstimm_ergebnis_bemerkung")] string? ErgebnisBemerkung,
+        [property: JsonPropertyName("dokumentnummer")] string? Dokumentnummer = null);
 }

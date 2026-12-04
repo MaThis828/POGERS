@@ -142,13 +142,14 @@ namespace Pogers.Tests
             """;
 
         public static string Vorgangsposition(int vorgangId, string titel, string dokumentnummer,
-            string abstimmungsart = "Namentliche Abstimmung", string? ergebnis = null, string datum = "2026-07-10") =>
+            string abstimmungsart = "Namentliche Abstimmung", string? ergebnis = null, string datum = "2026-07-10",
+            string? drucksache = null) =>
             $$"""
             {
               "vorgang_id": "{{vorgangId}}",
               "titel": "{{titel}}",
               "fundstelle": { "dokumentnummer": "{{dokumentnummer}}", "datum": "{{datum}}" },
-              "beschlussfassung": [ { "abstimmungsart": "{{abstimmungsart}}", "abstimm_ergebnis_bemerkung": {{(ergebnis is null ? "null" : $"\"{ergebnis}\"")}} } ]
+              "beschlussfassung": [ { "abstimmungsart": "{{abstimmungsart}}", "abstimm_ergebnis_bemerkung": {{(ergebnis is null ? "null" : $"\"{ergebnis}\"")}}, "dokumentnummer": {{(drucksache is null ? "null" : $"\"{drucksache}\"")}} } ]
             }
             """;
 

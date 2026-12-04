@@ -21,6 +21,12 @@ namespace Pogers.Core.Matching
 
         private static readonly Regex Worttrenner = new(@"[^\p{L}\p{N}]+", RegexOptions.Compiled);
 
+        // Link auf eine Bundestagsdrucksache wie .../btd/21/078/2107869.pdf
+        private static readonly Regex DrucksachenLink = new(@"/btd/(\d+)/\d+/(\d+)\.pdf", RegexOptions.Compiled);
+
+        // Dokumentnummer der DIP wie "21/3873, 21/8475"
+        private static readonly Regex Dokumentnummer = new(@"(?<![\d/])(\d+)/(\d+)(?![\d/])", RegexOptions.Compiled);
+
         /// <summary>
         /// Anteil der Woerter des kuerzeren Titels, die auch im laengeren vorkommen.
         /// Nicht Jaccard, weil die DIP-Titel viel laenger sind als die von abgeordnetenwatch.
@@ -40,9 +46,24 @@ namespace Pogers.Core.Matching
         /// Id des Vorgangs oder null, wenn er nicht sicher bestimmbar ist
         /// </summary>
         public static int? FindeVorgangId(int wahlperiode, DateOnly datum, string titel,
-            IReadOnlyList<AbstimmungsPosition> positionen, Abstimmungsergebnis? ergebnis = null)
+            IReadOnlyList<AbstimmungsPosition> positionen, Abstimmungsergebnis? ergebnis = null,
+            IReadOnlySet<string>? drucksachen = null)
         {
             var inSitzung = AmTag(wahlperiode, datum, positionen).ToList();
+
+            // Dieselbe Drucksache ist eindeutiger als jeder Titel, z. B. bei zwei Gesetzentwuerfen mit gleichem Ergebnis.
+            // Nur hier zaehlt auch der Vortag, falls die Sitzung ueber Mitternacht lief.
+            if (drucksachen is { Count: > 0 })
+            {
+                var gleicheDrucksache = MitDrucksache(AmTag(wahlperiode, datum, positionen), drucksachen);
+                if (gleicheDrucksache.Count == 0)
+                    gleicheDrucksache = MitDrucksache(AmTag(wahlperiode, datum.AddDays(-1), positionen), drucksachen);
+
+                if (gleicheDrucksache.Select(p => p.VorgangId).Distinct().Count() == 1)
+                    return gleicheDrucksache[0].VorgangId;
+                if (gleicheDrucksache.Count > 0)
+                    inSitzung = gleicheDrucksache;
+            }
 
             if (ergebnis is not null)
             {
@@ -69,12 +90,37 @@ namespace Pogers.Core.Matching
         }
 
         /// <summary>
-        /// Plenarsitzung an diesem Tag oder null, wenn die DIP keine oder mehrere kennt
+        /// Plenarsitzung an diesem Tag oder null, wenn die DIP keine oder mehrere kennt.
+        /// Ohne Sitzung am Tag die vom Vortag, aber nur mit Positionen des schon gefundenen Vorgangs.
         /// </summary>
-        public static int? SitzungAm(int wahlperiode, DateOnly datum, IReadOnlyList<AbstimmungsPosition> positionen)
+        public static int? SitzungAm(int wahlperiode, DateOnly datum, IReadOnlyList<AbstimmungsPosition> positionen,
+            int? vorgangId = null)
         {
-            var sitzungen = AmTag(wahlperiode, datum, positionen).Select(p => p.Sitzungsnr).Distinct().ToList();
+            var amTag = AmTag(wahlperiode, datum, positionen).ToList();
+            if (amTag.Count == 0 && vorgangId is not null)
+                amTag = AmTag(wahlperiode, datum.AddDays(-1), positionen).Where(p => p.VorgangId == vorgangId).ToList();
+
+            var sitzungen = amTag.Select(p => p.Sitzungsnr).Distinct().ToList();
             return sitzungen.Count == 1 ? sitzungen[0] : null;
+        }
+
+        /// <summary>
+        /// Drucksachen wie "21/7869" aus Links auf dserver.bundestag.de oder aus einer Dokumentnummer der DIP
+        /// </summary>
+        public static IReadOnlySet<string> LiesDrucksachen(string? text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return new HashSet<string>();
+
+            var ausLinks = DrucksachenLink.Matches(text)
+                .Select(m => (Wp: m.Groups[1].Value, Nummer: m.Groups[2].Value[m.Groups[1].Value.Length..]));
+            var treffer = text.Contains("/btd/")
+                ? ausLinks
+                : Dokumentnummer.Matches(text).Select(m => (Wp: m.Groups[1].Value, Nummer: m.Groups[2].Value));
+
+            return treffer
+                .Select(t => $"{int.Parse(t.Wp, CultureInfo.InvariantCulture)}/{int.Parse(t.Nummer, CultureInfo.InvariantCulture)}")
+                .ToHashSet();
         }
 
         /// <summary>
@@ -95,6 +141,10 @@ namespace Pogers.Core.Matching
         private static IEnumerable<AbstimmungsPosition> AmTag(
             int wahlperiode, DateOnly datum, IEnumerable<AbstimmungsPosition> positionen) =>
             positionen.Where(p => p.Wahlperiode == wahlperiode && p.Datum == datum);
+
+        private static List<AbstimmungsPosition> MitDrucksache(
+            IEnumerable<AbstimmungsPosition> positionen, IReadOnlySet<string> drucksachen) =>
+            positionen.Where(p => p.Drucksachen?.Overlaps(drucksachen) == true).ToList();
 
         private static int? WaehleNachTitel(string titel, IEnumerable<AbstimmungsPosition> positionen, double schwelle)
         {

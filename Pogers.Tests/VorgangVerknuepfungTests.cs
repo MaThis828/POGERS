@@ -9,8 +9,9 @@ namespace Pogers.Tests
         private static DateOnly D(string datum) => DateOnly.Parse(datum);
 
         private static AbstimmungsPosition Pos(int vorgangId, string titel, string datum = "2026-07-10", int wahlperiode = 21,
-            string? ergebnis = null, int sitzungsnr = 90) =>
-            new(vorgangId, wahlperiode, D(datum), sitzungsnr, titel, Abstimmungsergebnis.Lies(ergebnis));
+            string? ergebnis = null, int sitzungsnr = 90, string? drucksachen = null) =>
+            new(vorgangId, wahlperiode, D(datum), sitzungsnr, titel, Abstimmungsergebnis.Lies(ergebnis),
+                VorgangVerknuepfung.LiesDrucksachen(drucksachen));
 
         private static Abstimmungsergebnis Ergebnis(int ja, int nein, int enthaltung) => new(ja, nein, enthaltung);
 
@@ -240,6 +241,72 @@ namespace Pogers.Tests
         public void Sitzungsnummer_nur_aus_Plenarprotokollen_der_Wahlperiode(string? dokumentnummer, int? erwartet)
         {
             Assert.Equal(erwartet, VorgangVerknuepfung.LiesSitzungsnummer(dokumentnummer, 21));
+        }
+        [Fact]
+        public void Liest_Drucksachen_aus_den_Links_der_Erklaerung()
+        {
+            var html = "<a href=\"https://dserver.bundestag.de/btd/21/078/2107869.pdf\">Entwurf</a> und " +
+                       "<a href=\"https://dserver.bundestag.de/btd/21/086/2108626.pdf\">Empfehlung</a>, " +
+                       "<a href=\"https://dserver.bundestag.de/btp/21/21046.pdf\">Protokoll</a>";
+
+            Assert.Equal(new[] { "21/7869", "21/8626" }, VorgangVerknuepfung.LiesDrucksachen(html).Order());
+        }
+
+        [Theory]
+        [InlineData("21/3873, 21/8475", new[] { "21/3873", "21/8475" })]
+        [InlineData("21/04745", new[] { "21/4745" })]
+        [InlineData(null, new string[0])]
+        public void Liest_Drucksachen_aus_der_Dokumentnummer_der_DIP(string? dokumentnummer, string[] erwartet)
+        {
+            Assert.Equal(erwartet, VorgangVerknuepfung.LiesDrucksachen(dokumentnummer).Order());
+        }
+
+        [Fact]
+        public void Die_Drucksache_entscheidet_bei_gleichem_Ergebnis_und_fremdem_Titel()
+        {
+            var positionen = new[]
+            {
+                Pos(332609, "Gesetz zum Schließen einer Gerechtigkeitslücke in der Immobilienbesteuerung", ergebnis: "131:446:0", drucksachen: "21/4745"),
+                Pos(336482, "Gesetz zum Schließen einer Gerechtigkeitslücke bei der Besteuerung von Immobilienveräußerungen", ergebnis: "131:446:0", drucksachen: "21/6637")
+            };
+
+            Assert.Equal(336482, VorgangVerknuepfung.FindeVorgangId(21, Tag,
+                "Zweiter Gesetzentwurf: Steuerfreiheit beim Verkauf vermieteter Immobilien nach zehn Jahren abschaffen",
+                positionen, Ergebnis(131, 446, 0), VorgangVerknuepfung.LiesDrucksachen("21/6637")));
+        }
+
+        [Fact]
+        public void Passen_mehrere_Vorgaenge_zur_Drucksache_entscheidet_der_Rest_unter_ihnen()
+        {
+            var positionen = new[]
+            {
+                Pos(1, "Sportfördergesetz", drucksachen: "21/100"),
+                Pos(2, "Krankenversicherung", drucksachen: "21/100"),
+                Pos(3, "Sportfördergesetz und mehr", drucksachen: "21/200")
+            };
+
+            Assert.Equal(1, VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz", positionen,
+                drucksachen: VorgangVerknuepfung.LiesDrucksachen("21/100")));
+        }
+
+        [Fact]
+        public void Nach_Mitternacht_findet_die_Drucksache_den_Vorgang_vom_Vortag()
+        {
+            var positionen = new[] { Pos(338357, "Drittes Gesetz zur Änderung des Brennstoffemissionshandelsgesetzes", datum: "2026-10-15", sitzungsnr: 104, drucksachen: "21/7869, 21/8626") };
+
+            Assert.Equal(338357, VorgangVerknuepfung.FindeVorgangId(21, D("2026-10-16"), "Änderung des Brennstoffemissionshandelsgesetzes",
+                positionen, drucksachen: VorgangVerknuepfung.LiesDrucksachen("21/8626")));
+            Assert.Equal(104, VorgangVerknuepfung.SitzungAm(21, D("2026-10-16"), positionen, vorgangId: 338357));
+        }
+
+        [Fact]
+        public void Ohne_Drucksache_zaehlt_der_Vortag_nicht()
+        {
+            var positionen = new[] { Pos(1, "Sportfördergesetz", datum: "2026-07-09", sitzungsnr: 89, drucksachen: "21/100") };
+
+            Assert.Null(VorgangVerknuepfung.FindeVorgangId(21, Tag, "Sportfördergesetz", positionen));
+            Assert.Null(VorgangVerknuepfung.SitzungAm(21, Tag, positionen));
+            Assert.Null(VorgangVerknuepfung.SitzungAm(21, Tag, positionen, vorgangId: 2));
         }
     }
 }
