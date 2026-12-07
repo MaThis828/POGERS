@@ -191,6 +191,25 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Migration_stellt_die_Quellen_auf_die_Seite_fuer_Besucher_um()
+        {
+            using var verbindung = new Microsoft.Data.Sqlite.SqliteConnection("DataSource=:memory:");
+            verbindung.Open();
+            using var ctx = new PogersDbContext(new DbContextOptionsBuilder<PogersDbContext>().UseSqlite(verbindung).Options);
+            var migrator = ctx.GetService<IMigrator>();
+            await migrator.MigrateAsync("ImportLaeufe");
+            await ctx.Database.ExecuteSqlRawAsync(
+                "INSERT INTO Abstimmungen (Id, AbgeordnetenwatchId, Wahlperiode, Titel, Datum, QuelleUrl) VALUES " +
+                "(1, 1, 21, 'A', '2026-07-10', 'https://api.abgeordnetenwatch.de/bundestag/21/abstimmungen/a'), " +
+                "(2, 2, 21, 'B', '2026-07-10', NULL)");
+
+            await migrator.MigrateAsync();
+
+            Assert.Equal(new[] { "https://www.abgeordnetenwatch.de/bundestag/21/abstimmungen/a", null },
+                await ctx.Abstimmungen.OrderBy(a => a.Id).Select(a => a.QuelleUrl).ToListAsync());
+        }
+
+        [Fact]
         public async Task Person_stimmt_je_Abstimmung_nur_einmal()
         {
             using var db = new TestDb();

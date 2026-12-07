@@ -38,6 +38,18 @@ namespace Pogers.Tests
             Assert.All(ergebnis, p => Assert.Equal("SPD", p.Fraktion));
         }
 
+        [Theory]
+        [InlineData("spd", 21, new[] { "Klingbeil", "Scholz" })]
+        [InlineData("cdu", 21, new[] { "Merz" })]
+        [InlineData("cdu/csu", 21, new[] { "Merz" })]
+        [InlineData("linke", 20, new[] { "Gysi" })]
+        public async Task Filter_versteht_Kurzform_und_Gross_Kleinschreibung(string fraktion, int wahlperiode, string[] erwartet)
+        {
+            var ergebnis = await AbfrageAsync(wahlperiode, fraktion);
+
+            Assert.Equal(erwartet, ergebnis.Select(p => p.Nachname));
+        }
+
         [Fact]
         public async Task Unbekannte_Fraktion_liefert_leere_Liste()
         {
@@ -88,7 +100,7 @@ namespace Pogers.Tests
             }
 
             using var abfrage = db.NewContext();
-            return await new PersonQueryService(abfrage).GetPersonenAsync(wahlperiode, fraktion);
+            return await new PersonQueryService(abfrage, new AbstimmungQueryService(abfrage)).GetPersonenAsync(wahlperiode, fraktion);
         }
 
         private static Person Person(int id, string vorname, string nachname, string? titel, PersonWahlperiode mitglied) =>

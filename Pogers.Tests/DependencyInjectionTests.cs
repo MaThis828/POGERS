@@ -60,6 +60,8 @@ namespace Pogers.Tests
 
             using var bereich = anbieter.CreateScope();
             Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IPersonQueryService>());
+            Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IAbstimmungQueryService>());
+            Assert.NotNull(bereich.ServiceProvider.GetRequiredService<IStatusQueryService>());
         }
 
         [Fact]

@@ -21,7 +21,7 @@ namespace Pogers.Tests
             {
               "id": {{id}},
               "label": "{{titel}}",
-              "abgeordnetenwatch_url": "https://www.abgeordnetenwatch.de/bundestag/21/abstimmungen/{{id}}",
+              "abgeordnetenwatch_url": "https://api.abgeordnetenwatch.de/bundestag/21/abstimmungen/{{id}}",
               "field_accepted": {{(angenommen is null ? "null" : angenommen.Value ? "true" : "false")}},
               "field_intro": "<p>Erklaerung zu {{titel}}</p>",
               "field_poll_date": "{{datum}}",

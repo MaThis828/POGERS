@@ -32,6 +32,8 @@ namespace Pogers.Infrastructure
         public static IServiceCollection AddAbfragen(this IServiceCollection dienste)
         {
             dienste.AddScoped<IPersonQueryService, PersonQueryService>();
+            dienste.AddScoped<IAbstimmungQueryService, AbstimmungQueryService>();
+            dienste.AddScoped<IStatusQueryService, StatusQueryService>();
 
             return dienste;
         }

@@ -69,6 +69,10 @@ namespace Pogers.Infrastructure.Services
             return neue.Count;
         }
 
+        // Die Api liefert ihre eigene Adresse, die Seite fuer Besucher liegt unter www
+        public static string? FuerBesucher(string? url) =>
+            url?.Replace("https://api.abgeordnetenwatch.de/", "https://www.abgeordnetenwatch.de/", StringComparison.OrdinalIgnoreCase);
+
         private async Task ImportiereAsync(AbstimmungDto dto, Lauf lauf, CancellationToken ct)
         {
             var abstimmung = new Abstimmung
@@ -80,7 +84,7 @@ namespace Pogers.Infrastructure.Services
                 Themen = dto.FieldTopics is { Count: > 0 } themen ? string.Join(", ", themen.Select(t => t.Label)) : null,
                 Erklaerung = dto.FieldIntro,
                 Angenommen = dto.FieldAccepted,
-                QuelleUrl = dto.AbgeordnetenwatchUrl
+                QuelleUrl = FuerBesucher(dto.AbgeordnetenwatchUrl)
             };
             _db.Abstimmungen.Add(abstimmung);
 

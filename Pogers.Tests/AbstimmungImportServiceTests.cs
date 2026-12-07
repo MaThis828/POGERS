@@ -25,6 +25,19 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Verlinkt_die_Seite_fuer_Besucher_statt_der_Api_Adresse()
+        {
+            using var db = await BefuellteDbAsync();
+            var dto = Abstimmung(6783) with { AbgeordnetenwatchUrl = "https://api.abgeordnetenwatch.de/bundestag/21/abstimmungen/bundeshaushalt-2027" };
+
+            await ImportiereAsync(db, new FakeAw().MitAbstimmung(dto, Stimme(70826, "yes")));
+
+            using var pruef = db.NewContext();
+            Assert.Equal("https://www.abgeordnetenwatch.de/bundestag/21/abstimmungen/bundeshaushalt-2027",
+                (await pruef.Abstimmungen.SingleAsync()).QuelleUrl);
+        }
+
+        [Fact]
         public async Task Bildet_die_Stimmen_mit_der_Fraktion_zum_Zeitpunkt_der_Abstimmung_ab()
         {
             using var db = await BefuellteDbAsync();
