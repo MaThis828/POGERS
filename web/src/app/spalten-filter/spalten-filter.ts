@@ -186,7 +186,9 @@ export class SpaltenFilter implements OnDestroy {
     const abstand = 8;
     const abstandOben = 4;
     const breite = Math.min(19 * schriftgroesse, window.innerWidth - abstand * 2);
-    let links = this.rechts() ? rahmen.right - breite : rahmen.left;
+    const rechtsKante = rahmen.right - breite;
+    // Bei breiten Spalten unter dem Icon rechts ausrichten, sonst an der linken Spaltenkante.
+    let links = this.rechts() || rechtsKante >= abstand ? rechtsKante : rahmen.left;
     links = Math.min(Math.max(abstand, links), window.innerWidth - breite - abstand);
 
     this.panelStil.set({
