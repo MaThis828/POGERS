@@ -1,0 +1,60 @@
+<button
+  type="button"
+  class="filter-knopf"
+  [class.aktiv]="aktiv()"
+  [attr.aria-expanded]="offen()"
+  [attr.aria-label]="titel() + ' filtern'"
+  (click)="umschalten()"
+>
+  <span>{{ titel() }}</span>
+  <span class="symbol">{{ aktiv() ? '●' : '▾' }}</span>
+</button>
+
+@if (offen()) {
+  <div class="panel" [class.rechts]="rechts()">
+    <label class="feld">
+      Filter
+      <select [ngModel]="entwurfOperator()" (ngModelChange)="operatorGeaendert($event)">
+        @for (operator of operatoren(); track operator.wert) {
+          <option [value]="operator.wert">{{ operator.label }}</option>
+        }
+      </select>
+    </label>
+
+    <input
+      class="suchfeld"
+      type="search"
+      placeholder="Wert suchen"
+      aria-label="Wert suchen"
+      [ngModel]="entwurfWert()"
+      (ngModelChange)="wertGeaendert($event)"
+      (keydown.enter)="anwenden()"
+    />
+
+    <ul class="vorschlaege">
+      @for (vorschlag of vorschlaege(); track vorschlag.wert) {
+        <li>
+          <button type="button" (click)="vorschlagUebernehmen(vorschlag.wert)">
+            <span class="wert">{{ vorschlag.wert }}</span>
+            <span class="anzahl">{{ vorschlag.anzahl }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="leer">Keine Werte gefunden</li>
+      }
+    </ul>
+
+    <label class="feld">
+      Abrufart
+      <select [ngModel]="entwurfAbrufart()" (ngModelChange)="abrufartGeaendert($event)">
+        @for (art of abrufarten; track art.wert) {
+          <option [value]="art.wert">{{ art.label }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="aktionen">
+      <button type="button" (click)="leeren()">Leeren</button>
+    </div>
+  </div>
+}

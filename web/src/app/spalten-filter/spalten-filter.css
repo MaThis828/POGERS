@@ -1,0 +1,104 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.filter-knopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.15rem 0.35rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filter-knopf.aktiv {
+  color: #0a58ca;
+}
+
+.symbol {
+  font-size: 0.75rem;
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  width: 19rem;
+  margin-top: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  font-weight: normal;
+}
+
+.panel.rechts {
+  right: 0;
+  left: auto;
+}
+
+.suchfeld {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.feld {
+  display: block;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.feld select {
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.vorschlaege {
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #ddd;
+  list-style: none;
+}
+
+.vorschlaege li button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vorschlaege li button:hover {
+  background: #eef3ff;
+}
+
+.anzahl {
+  color: #777;
+}
+
+.leer {
+  padding: 0.35rem 0.5rem;
+  color: #777;
+}
+
+.aktionen {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
