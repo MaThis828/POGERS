@@ -2,6 +2,12 @@
   min-width: 360px;
 }
 
+/* Zahlenspalten wie die übrigen Spalten linksbündig ausrichten */
+th.zahl,
+td.zahl {
+  text-align: left;
+}
+
 td.titel-spalte a {
   display: block;
   line-height: 1.45;

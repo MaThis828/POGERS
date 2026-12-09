@@ -1,8 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { parteifarbe, zahl } from '../darstellung';
-import { FilterKriterium, enthaelt, passtKriterium, spaltenwerte } from '../filter';
+import { FilterKriterium, passtKriterium, spaltenwerte } from '../filter';
 import { Fraktion } from '../fraktion';
 import { FraktionService } from '../fraktion.service';
 import { SpaltenFilter } from '../spalten-filter/spalten-filter';
@@ -10,7 +9,7 @@ import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 /** Fraktionen mit Mitgliedern, Sitzen und Verweis auf die gefilterte Personenliste. */
 @Component({
   selector: 'app-fraktion-list',
-  imports: [FormsModule, RouterLink, SpaltenFilter],
+  imports: [RouterLink, SpaltenFilter],
   templateUrl: './fraktion-list.html',
   styleUrl: './fraktion-list.css',
 })
@@ -22,7 +21,6 @@ export class FraktionListe implements OnInit {
   readonly laedt = signal(false);
   readonly fehler = signal<string | null>(null);
 
-  readonly suche = signal('');
   readonly filterName = signal<FilterKriterium | null>(null);
   readonly filterKurzform = signal<FilterKriterium | null>(null);
   readonly filterMitglieder = signal<FilterKriterium | null>(null);
@@ -51,12 +49,8 @@ export class FraktionListe implements OnInit {
   });
 
   readonly sichtbareFraktionen = computed(() => {
-    const suche = this.suche();
-
     return this.fraktionen().filter(
       (f) =>
-        (suche.trim() === '' ||
-          [f.name, f.kurzform, f.mitglieder, f.sitze].some((w) => enthaelt(w, suche))) &&
         passtKriterium(f.name, this.filterName(), 'text') &&
         passtKriterium(f.kurzform, this.filterKurzform(), 'text') &&
         passtKriterium(f.mitglieder, this.filterMitglieder(), 'zahl') &&

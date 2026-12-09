@@ -23,7 +23,6 @@ export class PersonList implements OnInit {
   readonly laedt = signal(false);
 
   readonly suche = signal('');
-  readonly fraktionAuswahl = signal('');
   readonly filterNachname = signal<FilterKriterium | null>(null);
   readonly filterVorname = signal<FilterKriterium | null>(null);
   readonly filterTitel = signal<FilterKriterium | null>(null);
@@ -47,13 +46,11 @@ export class PersonList implements OnInit {
   // Gefiltert wird im Browser, die Liste ist mit rund 600 Personen klein genug
   readonly sichtbarePersonen = computed(() => {
     const suche = this.suche();
-    const fraktion = this.fraktionAuswahl();
 
     return this.personen().filter(
       (p) =>
         (suche.trim() === '' ||
           [p.nachname, p.vorname, p.titel, p.fraktion].some((w) => enthaelt(w, suche))) &&
-        (fraktion === '' || p.fraktion === fraktion) &&
         passtKriterium(p.nachname, this.filterNachname(), 'text') &&
         passtKriterium(p.vorname, this.filterVorname(), 'text') &&
         passtKriterium(p.titel, this.filterTitel(), 'text') &&
@@ -65,7 +62,6 @@ export class PersonList implements OnInit {
     // Link aus der Fraktionsliste kann die Auswahl vorgeben
     const fraktion = this.route.snapshot.queryParamMap.get('fraktion');
     if (fraktion) {
-      this.fraktionAuswahl.set(fraktion);
       this.filterFraktion.set({ operator: 'gleich', wert: fraktion, abrufart: 'haeufigste' });
     }
 

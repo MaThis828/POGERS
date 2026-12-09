@@ -33,24 +33,10 @@
         (ngModelChange)="suche.set($event)"
       />
 
-      <label>
-        Fraktion
-        <select
-          class="feld-auswahl"
-          [ngModel]="fraktionAuswahl()"
-          (ngModelChange)="fraktionAuswahl.set($event)"
-        >
-          <option value="">Alle Fraktionen</option>
-          @for (fraktion of fraktionen(); track fraktion) {
-            <option [value]="fraktion">{{ fraktion }}</option>
-          }
-        </select>
-      </label>
-
       <button
         class="knopf knopf--sekundaer knopf--klein"
         type="button"
-        (click)="suche.set(''); fraktionAuswahl.set('')"
+        (click)="suche.set(''); filterFraktion.set(null)"
       >
         Zurücksetzen
       </button>
@@ -88,7 +74,7 @@
                 [(kriterium)]="filterTitel"
               />
             </th>
-            <th class="zahl">
+            <th>
               <app-spalten-filter
                 titel="Fraktion"
                 [werte]="fraktionen()"
@@ -109,7 +95,7 @@
               </td>
               <td>{{ person.vorname }}</td>
               <td class="titel">{{ person.titel ?? '–' }}</td>
-              <td class="zahl">
+              <td>
                 <span class="fraktion-chip" [style.--chip-farbe]="farbe(person.fraktion)">
                   {{ person.fraktion ?? 'Fraktionslos' }}
                 </span>

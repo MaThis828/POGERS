@@ -53,20 +53,6 @@
       </div>
     </section>
 
-    <div class="werkzeugleiste">
-      <input
-        class="suchfeld"
-        type="search"
-        placeholder="Fraktion oder Kurzform durchsuchen ..."
-        aria-label="Fraktionen durchsuchen"
-        [ngModel]="suche()"
-        (ngModelChange)="suche.set($event)"
-      />
-      <button class="knopf knopf--sekundaer knopf--klein" type="button" (click)="suche.set('')">
-        Zurücksetzen
-      </button>
-    </div>
-
     <div class="ergebniszeile">
       <span>
         <strong>{{ sichtbareFraktionen().length }}</strong> von
