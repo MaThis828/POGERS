@@ -1,24 +1,154 @@
-.kennzahlen {
+.profil {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 20px;
+  padding: 26px 28px;
+}
+
+.profil-avatar {
+  display: grid;
+  flex: 0 0 78px;
+  width: 78px;
+  height: 78px;
+  place-items: center;
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--accent), var(--navy));
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.profil-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.profil-text h1 {
+  margin: 0 0 8px;
+  color: var(--navy);
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.profil-anwesenheit {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ring {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.ring span {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.profil-anwesenheit small {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.profil-kennzahlen {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+.kennzahl-karte--ja dd {
+  color: var(--green);
+}
+
+.kennzahl-karte--nein dd {
+  color: var(--red);
+}
+
+.stimmen-werkzeuge {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.5rem;
-  margin: 1rem 0;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
-.kennzahlen div {
-  min-width: 7rem;
+.stimmen-werkzeuge .suchfeld {
+  flex: 1;
+  min-width: 220px;
 }
 
-.kennzahlen dt {
-  color: #666;
-  font-size: 0.85rem;
+.tabelle-wrap--innen {
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
 
-.kennzahlen dd {
-  margin: 0;
-  font-size: 1.3rem;
+.titel-spalte {
+  min-width: 360px;
 }
 
-.fehler {
-  color: #a00;
+.titel-spalte a {
+  display: block;
+  line-height: 1.45;
+}
+
+.datum {
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.abweichend-nein {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 1080px) {
+  .profil-kennzahlen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .profil {
+    flex-wrap: wrap;
+    padding: 20px;
+  }
+
+  .profil-avatar {
+    flex-basis: 58px;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    font-size: 1.1rem;
+  }
+
+  .profil-anwesenheit {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+
+  .profil-kennzahlen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .titel-spalte {
+    min-width: 240px;
+  }
 }

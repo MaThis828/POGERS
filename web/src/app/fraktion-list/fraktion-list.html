@@ -1,75 +1,136 @@
-<h1>Fraktionen der {{ wahlperiode }}. Wahlperiode</h1>
+<section class="seite">
+  <div class="seitenkopf">
+    <div>
+      <p class="ueberzeile-klein">Wahlperiode {{ wahlperiode }}</p>
+      <h1>Fraktionen</h1>
+      <p>
+        Sitzverteilung, Mitglieder und Einstieg in die Abgeordnetenliste. Die Sitzzahlen stammen aus
+        der jüngsten Abstimmung.
+      </p>
+    </div>
+    <a class="knopf knopf--sekundaer" routerLink="/personen">Alle Abgeordneten</a>
+  </div>
 
-@if (laedt()) {
-  <p>Wird geladen ...</p>
-}
+  @if (laedt()) {
+    <p class="laden">Fraktionen werden geladen ...</p>
+  }
 
-@if (fehler(); as meldung) {
-  <p class="fehler">{{ meldung }}</p>
-}
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler">
+      <strong>Fraktionen nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
+  }
 
-@if (!laedt() && !fehler()) {
-  <label class="suche">
-    Suche:
-    <input
-      type="search"
-      placeholder="Fraktion oder Kurzform"
-      [ngModel]="suche()"
-      (ngModelChange)="suche.set($event)"
-    />
-  </label>
+  @if (!laedt() && !fehler()) {
+    <section class="panel sitz-panel">
+      <div class="panel-kopf">
+        <div>
+          <h2>Sitzverteilung</h2>
+          <p class="panel-unter">{{ zahl(sitzGesamt()) }} Sitze insgesamt</p>
+        </div>
+        <span class="chip">Wahlperiode {{ wahlperiode }}</span>
+      </div>
 
-  <p>{{ sichtbareFraktionen().length }} von {{ fraktionen().length }} Fraktionen</p>
+      <div class="sitzbalken" role="img" aria-label="Sitzverteilung der Fraktionen">
+        @for (fraktion of sitzverteilung(); track fraktion.kurzform) {
+          <span
+            [style.width.%]="fraktion.anteil"
+            [style.background]="fraktion.farbe"
+            [title]="fraktion.name + ': ' + fraktion.sitze + ' Sitze'"
+          ></span>
+        }
+      </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>
-          <app-spalten-filter titel="Fraktion" [werte]="nameWerte()" [(kriterium)]="filterName" />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Kurzform"
-            [werte]="kurzformWerte()"
-            [(kriterium)]="filterKurzform"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Mitglieder"
-            typ="zahl"
-            [werte]="mitgliederWerte()"
-            [(kriterium)]="filterMitglieder"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Sitze"
-            typ="zahl"
-            [werte]="sitzeWerte()"
-            [rechts]="true"
-            [(kriterium)]="filterSitze"
-          />
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (fraktion of sichtbareFraktionen(); track fraktion.kurzform) {
-        <tr>
-          <td>
-            <a [routerLink]="['/personen']" [queryParams]="{ fraktion: fraktion.name }">
-              {{ fraktion.name }}
-            </a>
-          </td>
-          <td>{{ fraktion.kurzform }}</td>
-          <td>{{ fraktion.mitglieder }}</td>
-          <td>{{ fraktion.sitze }}</td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="4">Keine Fraktionen gefunden.</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
+      <div class="sitz-legende">
+        @for (fraktion of sitzverteilung(); track fraktion.kurzform) {
+          <a routerLink="/personen" [queryParams]="{ fraktion: fraktion.name }">
+            <i class="punkt" [style.background]="fraktion.farbe"></i>
+            <span>{{ fraktion.name }}</span>
+            <b>{{ fraktion.sitze }}</b>
+          </a>
+        }
+      </div>
+    </section>
+
+    <div class="werkzeugleiste">
+      <input
+        class="suchfeld"
+        type="search"
+        placeholder="Fraktion oder Kurzform durchsuchen ..."
+        aria-label="Fraktionen durchsuchen"
+        [ngModel]="suche()"
+        (ngModelChange)="suche.set($event)"
+      />
+      <button class="knopf knopf--sekundaer knopf--klein" type="button" (click)="suche.set('')">
+        Zurücksetzen
+      </button>
+    </div>
+
+    <div class="ergebniszeile">
+      <span>
+        <strong>{{ sichtbareFraktionen().length }}</strong> von
+        {{ fraktionen().length }} Fraktionen
+      </span>
+      <span>Quelle: abgeordnetenwatch</span>
+    </div>
+
+    <div class="tabelle-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <app-spalten-filter titel="Fraktion" [werte]="nameWerte()" [(kriterium)]="filterName" />
+            </th>
+            <th>
+              <app-spalten-filter
+                titel="Kurzform"
+                [werte]="kurzformWerte()"
+                [(kriterium)]="filterKurzform"
+              />
+            </th>
+            <th class="zahl">
+              <app-spalten-filter
+                titel="Mitglieder"
+                typ="zahl"
+                [werte]="mitgliederWerte()"
+                [(kriterium)]="filterMitglieder"
+                [rechts]="true"
+              />
+            </th>
+            <th class="zahl">
+              <app-spalten-filter
+                titel="Sitze"
+                typ="zahl"
+                [werte]="sitzeWerte()"
+                [(kriterium)]="filterSitze"
+                [rechts]="true"
+              />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fraktion of sichtbareFraktionen(); track fraktion.kurzform) {
+            <tr>
+              <td>
+                <div class="fraktions-zelle">
+                  <i class="punkt" [style.background]="parteifarbe(fraktion.name)"></i>
+                  <a [routerLink]="['/personen']" [queryParams]="{ fraktion: fraktion.name }">
+                    {{ fraktion.name }}
+                  </a>
+                </div>
+              </td>
+              <td><span class="kurzform">{{ fraktion.kurzform }}</span></td>
+              <td class="zahl">{{ zahl(fraktion.mitglieder) }}</td>
+              <td class="zahl sitze">{{ zahl(fraktion.sitze) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4"><div class="leer-text">Keine Fraktionen gefunden.</div></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

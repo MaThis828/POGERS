@@ -1,73 +1,131 @@
-<h1>Abgeordnete der {{ wahlperiode }}. Wahlperiode</h1>
+<section class="seite">
+  <div class="seitenkopf">
+    <div>
+      <p class="ueberzeile-klein">Wahlperiode {{ wahlperiode }}</p>
+      <h1>Abgeordnete</h1>
+      <p>
+        Alle Mitglieder des Bundestags mit ihrer Fraktion. Öffne eine Person, um ihr persönliches
+        Abstimmungsverhalten zu sehen.
+      </p>
+    </div>
+    <a class="knopf knopf--sekundaer" routerLink="/fraktionen">Fraktionen ansehen</a>
+  </div>
 
-@if (laedt()) {
-  <p>Wird geladen ...</p>
-}
+  @if (laedt()) {
+    <p class="laden">Abgeordnete werden geladen ...</p>
+  }
 
-@if (fehler(); as meldung) {
-  <p class="fehler">{{ meldung }}</p>
-}
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler fehler">
+      <strong>Abgeordnete nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
+  }
 
-@if (!laedt() && !fehler()) {
-  <label class="suche">
-    Suche:
-    <input
-      type="search"
-      placeholder="Name, Titel oder Fraktion"
-      [ngModel]="suche()"
-      (ngModelChange)="suche.set($event)"
-    />
-  </label>
+  @if (!laedt() && !fehler()) {
+    <div class="werkzeugleiste">
+      <input
+        class="suchfeld"
+        type="search"
+        placeholder="Name, Titel oder Fraktion durchsuchen ..."
+        aria-label="Abgeordnete durchsuchen"
+        [ngModel]="suche()"
+        (ngModelChange)="suche.set($event)"
+      />
 
-  <p>{{ sichtbarePersonen().length }} von {{ personen().length }} Abgeordneten</p>
+      <label>
+        Fraktion
+        <select
+          class="feld-auswahl"
+          [ngModel]="fraktionAuswahl()"
+          (ngModelChange)="fraktionAuswahl.set($event)"
+        >
+          <option value="">Alle Fraktionen</option>
+          @for (fraktion of fraktionen(); track fraktion) {
+            <option [value]="fraktion">{{ fraktion }}</option>
+          }
+        </select>
+      </label>
 
-  <table>
-    <thead>
-      <tr>
-        <th>
-          <app-spalten-filter
-            titel="Nachname"
-            [werte]="nachnameWerte()"
-            [(kriterium)]="filterNachname"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Vorname"
-            [werte]="vornameWerte()"
-            [(kriterium)]="filterVorname"
-          />
-        </th>
-        <th>
-          <app-spalten-filter titel="Titel" [werte]="titelWerte()" [(kriterium)]="filterTitel" />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Fraktion"
-            [werte]="fraktionen()"
-            [rechts]="true"
-            [(kriterium)]="filterFraktion"
-          />
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (person of sichtbarePersonen(); track person.id) {
-        <tr>
-          <td>
-            <a [routerLink]="['/personen', person.id]">{{ person.nachname }}</a>
-          </td>
-          <td>{{ person.vorname }}</td>
-          <td>{{ person.titel }}</td>
-          <td>{{ person.fraktion ?? 'fraktionslos' }}</td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="4">
-            Keine Abgeordneten gefunden. Wurde der Import im Worker schon ausgeführt?
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
+      <button
+        class="knopf knopf--sekundaer knopf--klein"
+        type="button"
+        (click)="suche.set(''); fraktionAuswahl.set('')"
+      >
+        Zurücksetzen
+      </button>
+    </div>
+
+    <div class="ergebniszeile">
+      <span>
+        <strong>{{ sichtbarePersonen().length }}</strong> von {{ personen().length }} Abgeordneten
+      </span>
+      <span>Quelle: DIP · Wahlperiode {{ wahlperiode }}</span>
+    </div>
+
+    <div class="tabelle-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <app-spalten-filter
+                titel="Nachname"
+                [werte]="nachnameWerte()"
+                [(kriterium)]="filterNachname"
+              />
+            </th>
+            <th>
+              <app-spalten-filter
+                titel="Vorname"
+                [werte]="vornameWerte()"
+                [(kriterium)]="filterVorname"
+              />
+            </th>
+            <th>
+              <app-spalten-filter
+                titel="Titel"
+                [werte]="titelWerte()"
+                [(kriterium)]="filterTitel"
+              />
+            </th>
+            <th class="zahl">
+              <app-spalten-filter
+                titel="Fraktion"
+                [werte]="fraktionen()"
+                [rechts]="true"
+                [(kriterium)]="filterFraktion"
+              />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (person of sichtbarePersonen(); track person.id) {
+            <tr>
+              <td>
+                <div class="person-zelle">
+                  <span class="avatar">{{ initialen(person) }}</span>
+                  <a [routerLink]="['/personen', person.id]">{{ person.nachname }}</a>
+                </div>
+              </td>
+              <td>{{ person.vorname }}</td>
+              <td class="titel">{{ person.titel ?? '–' }}</td>
+              <td class="zahl">
+                <span class="fraktion-chip" [style.--chip-farbe]="farbe(person.fraktion)">
+                  {{ person.fraktion ?? 'Fraktionslos' }}
+                </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">
+                <div class="leer-text">
+                  Keine Abgeordneten gefunden. Wurde der Import im Worker schon ausgeführt?
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

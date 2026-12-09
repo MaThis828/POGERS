@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { parteifarbe, zahl } from '../darstellung';
 import { FilterKriterium, enthaelt, passtKriterium, spaltenwerte } from '../filter';
 import { Fraktion } from '../fraktion';
 import { FraktionService } from '../fraktion.service';
@@ -31,6 +32,23 @@ export class FraktionListe implements OnInit {
   readonly kurzformWerte = spaltenwerte(this.fraktionen, (f) => f.kurzform);
   readonly mitgliederWerte = spaltenwerte(this.fraktionen, (f) => f.mitglieder);
   readonly sitzeWerte = spaltenwerte(this.fraktionen, (f) => f.sitze);
+
+  readonly zahl = zahl;
+  readonly parteifarbe = parteifarbe;
+
+  readonly sitzGesamt = computed(() =>
+    this.fraktionen().reduce((summe, fraktion) => summe + fraktion.sitze, 0),
+  );
+
+  readonly sitzverteilung = computed(() => {
+    const gesamt = this.sitzGesamt() || 1;
+
+    return this.fraktionen().map((fraktion) => ({
+      ...fraktion,
+      farbe: parteifarbe(fraktion.name),
+      anteil: (fraktion.sitze / gesamt) * 100,
+    }));
+  });
 
   readonly sichtbareFraktionen = computed(() => {
     const suche = this.suche();

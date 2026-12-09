@@ -1,10 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AbstimmungListItem } from '../abstimmung';
 import { AbstimmungService } from '../abstimmung.service';
-import { FilterKriterium, datumDeutsch, enthaelt, passtKriterium, spaltenwerte } from '../filter';
+import { datumDeutsch, enthaelt, passtKriterium, spaltenwerte } from '../filter';
+import { FilterKriterium } from '../filter';
 import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 
 /** Liste aller namentlichen Abstimmungen. */
@@ -16,6 +17,7 @@ import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 })
 export class AbstimmungListe implements OnInit {
   private readonly service = inject(AbstimmungService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly wahlperiode = 21;
   readonly abstimmungen = signal<AbstimmungListItem[]>([]);
@@ -23,6 +25,8 @@ export class AbstimmungListe implements OnInit {
   readonly fehler = signal<string | null>(null);
 
   readonly suche = signal('');
+  readonly themaFilter = signal('');
+  readonly jahrFilter = signal('');
   readonly filterDatum = signal<FilterKriterium | null>(null);
   readonly filterSitzung = signal<FilterKriterium | null>(null);
   readonly filterTitel = signal<FilterKriterium | null>(null);
@@ -39,8 +43,25 @@ export class AbstimmungListe implements OnInit {
   readonly neinWerte = spaltenwerte(this.abstimmungen, (a) => a.nein);
   readonly enthaltungWerte = spaltenwerte(this.abstimmungen, (a) => a.enthaltung);
 
+  readonly themen = computed(() => {
+    const alle = new Set<string>();
+    for (const abstimmung of this.abstimmungen()) {
+      for (const thema of abstimmung.themen) {
+        alle.add(thema);
+      }
+    }
+    return [...alle].sort((a, b) => a.localeCompare(b, 'de'));
+  });
+
+  readonly jahre = computed(() => {
+    const alle = new Set(this.abstimmungen().map((a) => a.datum.slice(0, 4)));
+    return [...alle].sort().reverse();
+  });
+
   readonly sichtbareAbstimmungen = computed(() => {
     const suche = this.suche();
+    const thema = this.themaFilter();
+    const jahr = this.jahrFilter();
 
     return this.abstimmungen().filter((a) => {
       const angenommenText = this.angenommenText(a);
@@ -51,6 +72,8 @@ export class AbstimmungListe implements OnInit {
           [a.titel, datum, a.datum, a.themen.join(' '), a.sitzungsnr, angenommenText].some((w) =>
             enthaelt(w, suche),
           )) &&
+        (thema === '' || a.themen.includes(thema)) &&
+        (jahr === '' || a.datum.startsWith(jahr)) &&
         passtKriterium(a.datum, this.filterDatum(), 'datum') &&
         passtKriterium(a.sitzungsnr, this.filterSitzung(), 'zahl') &&
         passtKriterium(a.titel, this.filterTitel(), 'text') &&
@@ -63,6 +86,20 @@ export class AbstimmungListe implements OnInit {
   });
 
   ngOnInit(): void {
+    const suche = this.route.snapshot.queryParamMap.get('suche');
+    const thema = this.route.snapshot.queryParamMap.get('thema');
+    const jahr = this.route.snapshot.queryParamMap.get('jahr');
+
+    if (suche) {
+      this.suche.set(suche);
+    }
+    if (thema) {
+      this.themaFilter.set(thema);
+    }
+    if (jahr) {
+      this.jahrFilter.set(jahr);
+    }
+
     this.laedt.set(true);
 
     this.service.getAbstimmungen(this.wahlperiode).subscribe({
@@ -80,6 +117,18 @@ export class AbstimmungListe implements OnInit {
   }
 
   angenommenText(abstimmung: AbstimmungListItem): string {
-    return abstimmung.angenommen === null ? '-' : abstimmung.angenommen ? 'ja' : 'nein';
+    return abstimmung.angenommen === null
+      ? 'Unbekannt'
+      : abstimmung.angenommen
+        ? 'Angenommen'
+        : 'Abgelehnt';
+  }
+
+  angenommenKlasse(abstimmung: AbstimmungListItem): string {
+    return abstimmung.angenommen === null
+      ? 'neutral'
+      : abstimmung.angenommen
+        ? 'erfolg'
+        : 'fehler';
   }
 }

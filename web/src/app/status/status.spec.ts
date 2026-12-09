@@ -33,7 +33,7 @@ describe('DatenstandSeite', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('96');
-    expect(text).toContain('60475');
+    expect(text).toContain('60.475');
     expect(text).toContain('639');
   });
 });

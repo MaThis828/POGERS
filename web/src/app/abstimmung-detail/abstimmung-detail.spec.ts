@@ -63,8 +63,10 @@ describe('AbstimmungDetailSeite', () => {
       abrufart: 'haeufigste',
     });
     fixture.detectChanges();
-    const zeilen = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
-    expect(zeilen.length).toBe(2);
+    const zeilen = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '.stimmen-tabelle tbody tr',
+    );
+    expect(zeilen.length).toBe(1);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('1 von 2 Stimmen');
   });
 });

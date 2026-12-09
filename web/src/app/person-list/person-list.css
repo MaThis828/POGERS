@@ -1,19 +1,22 @@
-table {
-  border-collapse: collapse;
-  margin-top: 1rem;
+.person-zelle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
 }
 
-th,
-td {
-  border: 1px solid #ccc;
-  padding: 0.35rem 0.75rem;
-  text-align: left;
+.person-zelle .avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 0.7rem;
 }
 
-th {
-  background: #f2f2f2;
+.titel {
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
-.fehler {
-  color: #a00;
+@media (max-width: 720px) {
+  .titel {
+    display: none;
+  }
 }

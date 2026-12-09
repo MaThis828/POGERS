@@ -1,95 +1,171 @@
-<h1>Namentliche Abstimmungen der {{ wahlperiode }}. Wahlperiode</h1>
+<section class="seite">
+  <div class="seitenkopf">
+    <div>
+      <p class="ueberzeile-klein">Wahlperiode {{ wahlperiode }}</p>
+      <h1>Namentliche Abstimmungen</h1>
+      <p>
+        Jede Stimme einzeln erfasst: Verfolge, wie der Bundestag entschieden hat und wie sich die
+        Fraktionen verhalten.
+      </p>
+    </div>
+    <a class="knopf knopf--sekundaer" routerLink="/status">Datenstand ansehen</a>
+  </div>
 
-@if (laedt()) {
-  <p>Wird geladen ...</p>
-}
-
-@if (fehler(); as meldung) {
-  <p class="fehler">{{ meldung }}</p>
-}
-
-@if (!laedt() && !fehler()) {
-  <label class="suche">
-    Suche:
+  <div class="werkzeugleiste">
     <input
+      class="suchfeld"
       type="search"
-      placeholder="Titel, Thema oder Datum"
+      placeholder="Titel, Thema oder Datum durchsuchen ..."
+      aria-label="Abstimmungen durchsuchen"
       [ngModel]="suche()"
       (ngModelChange)="suche.set($event)"
     />
-  </label>
 
-  <p>{{ sichtbareAbstimmungen().length }} von {{ abstimmungen().length }} Abstimmungen</p>
+    <label>
+      Thema
+      <select
+        class="feld-auswahl"
+        [ngModel]="themaFilter()"
+        (ngModelChange)="themaFilter.set($event)"
+      >
+        <option value="">Alle Themen</option>
+        @for (thema of themen(); track thema) {
+          <option [value]="thema">{{ thema }}</option>
+        }
+      </select>
+    </label>
 
-  <table>
-    <thead>
-      <tr>
-        <th>
-          <app-spalten-filter
-            titel="Datum"
-            typ="datum"
-            [werte]="datumWerte()"
-            [(kriterium)]="filterDatum"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Sitzung"
-            typ="zahl"
-            [werte]="sitzungWerte()"
-            [(kriterium)]="filterSitzung"
-          />
-        </th>
-        <th>
-          <app-spalten-filter titel="Titel" [werte]="titelWerte()" [(kriterium)]="filterTitel" />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Angenommen"
-            [werte]="angenommenWerte()"
-            [(kriterium)]="filterAngenommen"
-          />
-        </th>
-        <th>
-          <app-spalten-filter titel="Ja" typ="zahl" [werte]="jaWerte()" [(kriterium)]="filterJa" />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Nein"
-            typ="zahl"
-            [werte]="neinWerte()"
-            [(kriterium)]="filterNein"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Enthaltung"
-            typ="zahl"
-            [werte]="enthaltungWerte()"
-            [rechts]="true"
-            [(kriterium)]="filterEnthaltung"
-          />
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (abstimmung of sichtbareAbstimmungen(); track abstimmung.id) {
-        <tr>
-          <td>{{ abstimmung.datum | date: 'dd.MM.yyyy' }}</td>
-          <td>{{ abstimmung.sitzungsnr ?? '-' }}</td>
-          <td>
-            <a [routerLink]="['/abstimmungen', abstimmung.id]">{{ abstimmung.titel }}</a>
-          </td>
-          <td>{{ angenommenText(abstimmung) }}</td>
-          <td>{{ abstimmung.ja }}</td>
-          <td>{{ abstimmung.nein }}</td>
-          <td>{{ abstimmung.enthaltung }}</td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="7">Keine Abstimmungen gefunden.</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
+    <label>
+      Jahr
+      <select class="feld-auswahl" [ngModel]="jahrFilter()" (ngModelChange)="jahrFilter.set($event)">
+        <option value="">Alle Jahre</option>
+        @for (jahr of jahre(); track jahr) {
+          <option [value]="jahr">{{ jahr }}</option>
+        }
+      </select>
+    </label>
+
+    <button
+      class="knopf knopf--sekundaer knopf--klein"
+      type="button"
+      (click)="suche.set(''); themaFilter.set(''); jahrFilter.set('')"
+    >
+      Zurücksetzen
+    </button>
+  </div>
+
+  @if (laedt()) {
+    <p class="laden">Abstimmungen werden geladen ...</p>
+  }
+
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler fehler">
+      <strong>Abstimmungen nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
+  }
+
+  @if (!laedt() && !fehler()) {
+    <div class="ergebniszeile">
+      <span>
+        <strong>{{ sichtbareAbstimmungen().length }}</strong> von
+        {{ abstimmungen().length }} Abstimmungen
+      </span>
+      <span>Neueste zuerst · Quellen: DIP und abgeordnetenwatch</span>
+    </div>
+
+    <div class="tabelle-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <app-spalten-filter
+                titel="Datum"
+                typ="datum"
+                [werte]="datumWerte()"
+                [(kriterium)]="filterDatum"
+              />
+            </th>
+            <th>
+              <app-spalten-filter
+                titel="Sitzung"
+                typ="zahl"
+                [werte]="sitzungWerte()"
+                [(kriterium)]="filterSitzung"
+              />
+            </th>
+            <th class="titel-spalte">
+              <app-spalten-filter
+                titel="Titel"
+                [werte]="titelWerte()"
+                [(kriterium)]="filterTitel"
+              />
+            </th>
+            <th>
+              <app-spalten-filter
+                titel="Ergebnis"
+                [werte]="angenommenWerte()"
+                [(kriterium)]="filterAngenommen"
+              />
+            </th>
+            <th class="zahl">
+              <app-spalten-filter
+                titel="Ja"
+                typ="zahl"
+                [werte]="jaWerte()"
+                [(kriterium)]="filterJa"
+                [rechts]="true"
+              />
+            </th>
+            <th class="zahl">
+              <app-spalten-filter
+                titel="Nein"
+                typ="zahl"
+                [werte]="neinWerte()"
+                [(kriterium)]="filterNein"
+                [rechts]="true"
+              />
+            </th>
+            <th class="zahl">
+              <app-spalten-filter
+                titel="Enthaltung"
+                typ="zahl"
+                [werte]="enthaltungWerte()"
+                [rechts]="true"
+                [(kriterium)]="filterEnthaltung"
+              />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (abstimmung of sichtbareAbstimmungen(); track abstimmung.id) {
+            <tr>
+              <td class="datum">{{ abstimmung.datum | date: 'dd.MM.yyyy' }}</td>
+              <td class="sitzung">{{ abstimmung.sitzungsnr ?? '–' }}</td>
+              <td class="titel-spalte">
+                <a [routerLink]="['/abstimmungen', abstimmung.id]">{{ abstimmung.titel }}</a>
+                @if (abstimmung.themen.length > 0) {
+                  <span class="td-neben">{{ abstimmung.themen.join(' · ') }}</span>
+                }
+              </td>
+              <td>
+                <span class="badge badge--{{ angenommenKlasse(abstimmung) }}">
+                  {{ angenommenText(abstimmung) }}
+                </span>
+              </td>
+              <td class="zahl zahl-ja">{{ abstimmung.ja }}</td>
+              <td class="zahl zahl-nein">{{ abstimmung.nein }}</td>
+              <td class="zahl">{{ abstimmung.enthaltung }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">
+                <div class="leer-text">Keine Abstimmungen für diese Auswahl gefunden.</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -1,9 +1,409 @@
-.fehler {
-  color: #a00;
+.detail-kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 28px;
+}
+
+.detail-kopf-text {
+  max-width: 920px;
+}
+
+.detail-kopf h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(1.75rem, 3vw, 2.55rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.meta-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.detail-ergebnis {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 180px;
+  flex-direction: column;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.detail-ergebnis span {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.detail-ergebnis strong {
+  margin-top: 4px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.detail-ergebnis small {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.detail-ergebnis--erfolg strong {
+  color: var(--green);
+}
+
+.detail-ergebnis--fehler strong {
+  color: var(--red);
+}
+
+.detail-ergebnis--neutral strong {
+  color: var(--text-muted);
+}
+
+.detail-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 20px;
+  align-items: start;
+}
+
+.detail-haupt,
+.detail-neben {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.panel {
+  padding: 24px;
+}
+
+.panel-kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.panel-kopf h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.panel-unter {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.gesamtbalken {
+  display: flex;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.gesamtbalken .segment {
+  height: 100%;
+  min-width: 2px;
+  transition: width 0.25s ease;
+}
+
+.segment--ja {
+  background: #15803d;
+}
+
+.segment--nein {
+  background: #dc2626;
+}
+
+.segment--enthaltung {
+  background: #94a3b8;
+}
+
+.segment--nicht {
+  background: #e2e8f0;
+}
+
+.ergebnis-zahlen {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.ergebnis-zahl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.ergebnis-zahl span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.ergebnis-zahl strong {
+  color: var(--text);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.punkt {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.punkt--ja {
+  background: #15803d;
+}
+
+.punkt--nein {
+  background: #dc2626;
+}
+
+.punkt--enthaltung {
+  background: #94a3b8;
+}
+
+.punkt--nicht {
+  background: #e2e8f0;
 }
 
 .erklaerung {
-  margin: 1rem 0;
-  padding: 1rem;
-  border-left: 3px solid #ccc;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.erklaerung :is(p, ul, ol) {
+  margin: 0 0 12px;
+}
+
+.erklaerung :is(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+.erklaerung a {
+  color: var(--accent);
+}
+
+.stimmen-werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.stimmen-werkzeuge .suchfeld {
+  flex: 1;
+  min-width: 220px;
+}
+
+.tabelle-wrap--innen {
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.person-zelle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.person-zelle .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 0.68rem;
+}
+
+.fraktionsliste {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fraktionszeile-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.fraktionsname {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.fraktionszahlen {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.fraktionszahlen b {
+  color: var(--text);
+}
+
+.balken {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.balken span {
+  height: 100%;
+  min-width: 2px;
+}
+
+.balken span + span {
+  border-left: 1px solid var(--surface);
+}
+
+.fraktionsdetail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 0.67rem;
+}
+
+.fraktionsdetail .ja {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.fraktionsdetail .nein {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.quellenliste {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quellenliste li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.quellen-icon {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.quellen-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.quellenliste a {
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.quellenliste a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+@media (max-width: 1080px) {
+  .detail-raster {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-neben {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .detail-kopf {
+    flex-direction: column;
+  }
+
+  .detail-ergebnis {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .detail-ergebnis strong {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .detail-ergebnis small {
+    margin: 0;
+  }
+
+  .detail-neben {
+    grid-template-columns: 1fr;
+  }
+
+  .ergebnis-zahlen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

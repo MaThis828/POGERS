@@ -1,24 +1,89 @@
-.kennzahlen {
+.status-kennzahlen {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+.status-karte {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  margin: 1rem 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
 }
 
-.kennzahlen div {
-  min-width: 9rem;
+.status-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 8px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
-.kennzahlen dt {
-  color: #666;
-  font-size: 0.85rem;
+.status-icon svg {
+  width: 19px;
+  height: 19px;
 }
 
-.kennzahlen dd {
+.status-karte dt {
+  order: 2;
+}
+
+.status-karte dd {
+  order: 1;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.7rem;
 }
 
-.fehler {
-  color: #a00;
+.status-datum {
+  font-size: 1.15rem !important;
+}
+
+.quellen-panel {
+  margin-top: 20px;
+}
+
+.quellen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quelle {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.quelle strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--navy);
+  font-size: 0.86rem;
+}
+
+.quelle p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+  .status-kennzahlen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quellen-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .status-kennzahlen {
+    grid-template-columns: 1fr;
+  }
 }

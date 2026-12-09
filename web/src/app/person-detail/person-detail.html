@@ -1,130 +1,187 @@
-<a routerLink="/personen">Zurück zur Personenliste</a>
+<section class="seite">
+  <a class="zurueck" routerLink="/personen">
+    <span aria-hidden="true">←</span> Zurück zur Personenliste
+  </a>
 
-@if (laedt()) {
-  <p>Wird geladen ...</p>
-}
-
-@if (fehler(); as meldung) {
-  <p class="fehler">{{ meldung }}</p>
-}
-
-@if (person(); as p) {
-  <h1>
-    @if (p.titel) {
-      {{ p.titel }}
-    }
-    {{ p.vorname }} {{ p.nachname }}
-  </h1>
-
-  <p>Fraktion: {{ p.fraktion ?? 'fraktionslos' }}</p>
-
-  <dl class="kennzahlen">
-    <div>
-      <dt>Abstimmungen</dt>
-      <dd>{{ p.abstimmungen }}</dd>
-    </div>
-    <div>
-      <dt>Teilgenommen</dt>
-      <dd>{{ p.teilgenommen }}</dd>
-    </div>
-    <div>
-      <dt>Anwesenheit</dt>
-      <dd>{{ p.anwesenheitProzent !== null ? p.anwesenheitProzent + ' %' : '-' }}</dd>
-    </div>
-    <div>
-      <dt>Abweichungen</dt>
-      <dd>{{ p.abweichungen }}</dd>
-    </div>
-    <div>
-      <dt>Ja</dt>
-      <dd>{{ p.ja }}</dd>
-    </div>
-    <div>
-      <dt>Nein</dt>
-      <dd>{{ p.nein }}</dd>
-    </div>
-    <div>
-      <dt>Enthaltung</dt>
-      <dd>{{ p.enthaltung }}</dd>
-    </div>
-  </dl>
-
-  <h2>Abstimmungsverhalten</h2>
-
-  <label class="suche">
-    Suche:
-    <input
-      type="search"
-      placeholder="Titel, Datum oder Stimme"
-      [ngModel]="suche()"
-      (ngModelChange)="suche.set($event)"
-    />
-  </label>
-
-  <p>{{ sichtbareStimmen().length }} von {{ stimmen().length }} Abstimmungen</p>
-
-  @if (stimmen().length === 0) {
-    <p>Keine Abstimmungen gefunden.</p>
-  } @else {
-    <table>
-      <thead>
-        <tr>
-          <th>
-            <app-spalten-filter
-              titel="Datum"
-              typ="datum"
-              [werte]="datumWerte()"
-              [(kriterium)]="filterDatum"
-            />
-          </th>
-          <th>
-            <app-spalten-filter
-              titel="Abstimmung"
-              [werte]="titelWerte()"
-              [(kriterium)]="filterTitel"
-            />
-          </th>
-          <th>
-            <app-spalten-filter
-              titel="Stimme"
-              [werte]="stimmeWerte()"
-              [(kriterium)]="filterStimme"
-            />
-          </th>
-          <th>
-            <app-spalten-filter
-              titel="Mehrheit der Fraktion"
-              [werte]="mehrheitWerte()"
-              [(kriterium)]="filterMehrheit"
-            />
-          </th>
-          <th>
-            <app-spalten-filter
-              titel="Abweichend"
-              [werte]="abweichendWerte()"
-              [rechts]="true"
-              [(kriterium)]="filterAbweichend"
-            />
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (stimme of sichtbareStimmen(); track stimme.abstimmungId) {
-          <tr>
-            <td>{{ stimme.datum | date: 'dd.MM.yyyy' }}</td>
-            <td>
-              <a [routerLink]="['/abstimmungen', stimme.abstimmungId]">{{ stimme.titel }}</a>
-            </td>
-            <td>{{ ergebnisText(stimme.ergebnis) }}</td>
-            <td>{{ ergebnisText(stimme.fraktionsmehrheit) || '-' }}</td>
-            <td>{{ stimme.abweichend ? 'ja' : 'nein' }}</td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5">Keine Abstimmungen gefunden.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+  @if (laedt()) {
+    <p class="laden">Person wird geladen ...</p>
   }
-}
+
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler fehler">
+      <strong>Person nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
+  }
+
+  @if (person(); as p) {
+    <header class="profil panel">
+      <div class="profil-avatar">{{ initialen(p) }}</div>
+
+      <div class="profil-text">
+        <p class="ueberzeile-klein">Abgeordnete/r · Wahlperiode {{ wahlperiode }}</p>
+        <h1>
+          @if (p.titel) {
+            {{ p.titel }}
+          }
+          {{ p.vorname }} {{ p.nachname }}
+        </h1>
+        <span class="fraktion-chip" [style.--chip-farbe]="farbe(p.fraktion)">
+          {{ p.fraktion ?? 'Fraktionslos' }}
+        </span>
+      </div>
+
+      <div class="profil-anwesenheit">
+        <div
+          class="ring"
+          [style.background]="
+            'conic-gradient(var(--accent) ' + teilnahmeAnteil() + '%, var(--surface-muted) 0)'
+          "
+          role="img"
+          [attr.aria-label]="'Anwesenheit ' + (p.anwesenheitProzent ?? 0) + ' Prozent'"
+        >
+          <span>{{ p.anwesenheitProzent !== null ? p.anwesenheitProzent + ' %' : '–' }}</span>
+        </div>
+        <small>Anwesenheit</small>
+      </div>
+    </header>
+
+    <dl class="kennzahlen profil-kennzahlen">
+      <div class="kennzahl-karte">
+        <dt>Abstimmungen</dt>
+        <dd>{{ p.abstimmungen }}</dd>
+      </div>
+      <div class="kennzahl-karte">
+        <dt>Teilgenommen</dt>
+        <dd>{{ p.teilgenommen }}</dd>
+      </div>
+      <div class="kennzahl-karte">
+        <dt>Abweichungen</dt>
+        <dd>{{ p.abweichungen }}</dd>
+      </div>
+      <div class="kennzahl-karte kennzahl-karte--ja">
+        <dt>Ja</dt>
+        <dd>{{ p.ja }}</dd>
+      </div>
+      <div class="kennzahl-karte kennzahl-karte--nein">
+        <dt>Nein</dt>
+        <dd>{{ p.nein }}</dd>
+      </div>
+      <div class="kennzahl-karte">
+        <dt>Enthaltung</dt>
+        <dd>{{ p.enthaltung }}</dd>
+      </div>
+    </dl>
+
+    <section class="panel">
+      <div class="panel-kopf">
+        <div>
+          <h2>Abstimmungsverhalten</h2>
+          <p class="panel-unter">
+            {{ sichtbareStimmen().length }} von {{ stimmen().length }} Abstimmungen
+          </p>
+        </div>
+        <a class="weiter" routerLink="/abstimmungen">Alle Abstimmungen →</a>
+      </div>
+
+      <div class="stimmen-werkzeuge">
+        <input
+          class="suchfeld"
+          type="search"
+          placeholder="Titel, Datum oder Stimme durchsuchen ..."
+          aria-label="Abstimmungsverhalten durchsuchen"
+          [ngModel]="suche()"
+          (ngModelChange)="suche.set($event)"
+        />
+        <button class="knopf knopf--sekundaer knopf--klein" type="button" (click)="suche.set('')">
+          Zurücksetzen
+        </button>
+      </div>
+
+      @if (stimmen().length === 0) {
+        <p class="leer-text">Keine Abstimmungen gefunden.</p>
+      } @else {
+        <div class="tabelle-wrap tabelle-wrap--innen">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  <app-spalten-filter
+                    titel="Datum"
+                    typ="datum"
+                    [werte]="datumWerte()"
+                    [(kriterium)]="filterDatum"
+                  />
+                </th>
+                <th class="titel-spalte">
+                  <app-spalten-filter
+                    titel="Abstimmung"
+                    [werte]="titelWerte()"
+                    [(kriterium)]="filterTitel"
+                  />
+                </th>
+                <th>
+                  <app-spalten-filter
+                    titel="Stimme"
+                    [werte]="stimmeWerte()"
+                    [(kriterium)]="filterStimme"
+                  />
+                </th>
+                <th>
+                  <app-spalten-filter
+                    titel="Mehrheit der Fraktion"
+                    [werte]="mehrheitWerte()"
+                    [(kriterium)]="filterMehrheit"
+                  />
+                </th>
+                <th class="zahl">
+                  <app-spalten-filter
+                    titel="Abweichend"
+                    [werte]="abweichendWerte()"
+                    [rechts]="true"
+                    [(kriterium)]="filterAbweichend"
+                  />
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (stimme of sichtbareStimmen(); track stimme.abstimmungId) {
+                <tr>
+                  <td class="datum">{{ stimme.datum | date: 'dd.MM.yyyy' }}</td>
+                  <td class="titel-spalte">
+                    <a [routerLink]="['/abstimmungen', stimme.abstimmungId]">
+                      {{ stimme.titel }}
+                    </a>
+                  </td>
+                  <td>
+                    <span class="badge badge--{{ stimmKlasse(stimme.ergebnis) }}">
+                      {{ stimmKurz(stimme.ergebnis) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge badge--{{ stimmKlasse(stimme.fraktionsmehrheit) }} badge--ohne-punkt">
+                      {{ ergebnisText(stimme.fraktionsmehrheit) || '–' }}
+                    </span>
+                  </td>
+                  <td class="zahl">
+                    @if (stimme.abweichend) {
+                      <span class="badge badge--warnung">Ja</span>
+                    } @else {
+                      <span class="abweichend-nein">Nein</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5">
+                    <div class="leer-text">Keine Abstimmungen für diese Auswahl gefunden.</div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>

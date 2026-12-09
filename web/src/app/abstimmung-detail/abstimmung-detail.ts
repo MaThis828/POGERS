@@ -1,17 +1,18 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AbstimmungDetail } from '../abstimmung';
 import { AbstimmungService } from '../abstimmung.service';
 import { FilterKriterium, enthaelt, passtKriterium, spaltenwerte } from '../filter';
+import { datumLang, initialen, parteifarbe, parteikurz, zahl } from '../darstellung';
 import { ergebnisText } from '../person';
+import { VoteResult } from '../person';
 import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 
 /** Abstimmungsseite mit Ergebnis je Fraktion und allen Einzelstimmen. */
 @Component({
   selector: 'app-abstimmung-detail',
-  imports: [DatePipe, FormsModule, RouterLink, SpaltenFilter],
+  imports: [FormsModule, RouterLink, SpaltenFilter],
   templateUrl: './abstimmung-detail.html',
   styleUrl: './abstimmung-detail.css',
 })
@@ -35,6 +36,58 @@ export class AbstimmungDetailSeite implements OnInit {
   readonly fraktionWerte = spaltenwerte(this.stimmen, (s) => s.fraktion);
   readonly stimmeWerte = spaltenwerte(this.stimmen, (s) => ergebnisText(s.ergebnis));
   readonly ergebnisText = ergebnisText;
+  readonly datumLang = datumLang;
+  readonly parteifarbe = parteifarbe;
+  readonly parteikurz = parteikurz;
+  readonly initialen = initialen;
+  readonly zahl = zahl;
+
+  readonly gesamt = computed(() => {
+    const a = this.abstimmung();
+    return (
+      (a?.ergebnisJeFraktion.reduce((summe, f) => summe + f.ja + f.nein + f.enthaltung + f.nichtAbgegeben, 0) ??
+        0) || 0
+    );
+  });
+
+  readonly gesamtJa = computed(() =>
+    (this.abstimmung()?.ergebnisJeFraktion ?? []).reduce((summe, f) => summe + f.ja, 0),
+  );
+  readonly gesamtNein = computed(() =>
+    (this.abstimmung()?.ergebnisJeFraktion ?? []).reduce((summe, f) => summe + f.nein, 0),
+  );
+  readonly gesamtEnthaltung = computed(() =>
+    (this.abstimmung()?.ergebnisJeFraktion ?? []).reduce((summe, f) => summe + f.enthaltung, 0),
+  );
+  readonly gesamtNichtAbgegeben = computed(() =>
+    (this.abstimmung()?.ergebnisJeFraktion ?? []).reduce(
+      (summe, f) => summe + f.nichtAbgegeben,
+      0,
+    ),
+  );
+
+  readonly fraktionsbalken = computed(() =>
+    (this.abstimmung()?.ergebnisJeFraktion ?? []).map((ergebnis) => {
+      const gesamt =
+        ergebnis.ja + ergebnis.nein + ergebnis.enthaltung + ergebnis.nichtAbgegeben || 1;
+      const segmente = [
+        { name: 'Ja', wert: ergebnis.ja, farbe: '#15803d' },
+        { name: 'Nein', wert: ergebnis.nein, farbe: '#dc2626' },
+        { name: 'Enthaltung', wert: ergebnis.enthaltung, farbe: '#94a3b8' },
+        { name: 'Nicht abgegeben', wert: ergebnis.nichtAbgegeben, farbe: '#e2e8f0' },
+      ]
+        .filter((segment) => segment.wert > 0)
+        .map((segment) => ({ ...segment, anteil: (segment.wert / gesamt) * 100 }));
+
+      return {
+        ...ergebnis,
+        kurz: parteikurz(ergebnis.fraktion),
+        farbe: parteifarbe(ergebnis.fraktion),
+        gesamt,
+        segmente,
+      };
+    }),
+  );
 
   readonly sichtbareStimmen = computed(() => {
     const suche = this.suche();
@@ -70,5 +123,49 @@ export class AbstimmungDetailSeite implements OnInit {
         this.laedt.set(false);
       },
     });
+  }
+
+  anteil(wert: number, gesamt: number): number {
+    return gesamt === 0 ? 0 : (wert / gesamt) * 100;
+  }
+
+  ergebnisKlasse(abstimmung: AbstimmungDetail): string {
+    return abstimmung.angenommen === null
+      ? 'neutral'
+      : abstimmung.angenommen
+        ? 'erfolg'
+        : 'fehler';
+  }
+
+  ergebnisBeschriftung(abstimmung: AbstimmungDetail): string {
+    return abstimmung.angenommen === null
+      ? 'Ergebnis unbekannt'
+      : abstimmung.angenommen
+        ? 'Angenommen'
+        : 'Abgelehnt';
+  }
+
+  stimmKlasse(ergebnis: string): string {
+    switch (ergebnis) {
+      case 'Ja':
+        return 'ja';
+      case 'Nein':
+        return 'nein';
+      case 'Enthaltung':
+        return 'enthaltung';
+      default:
+        return 'neutral';
+    }
+  }
+
+  stimmKurz(ergebnis: VoteResult): string {
+    switch (ergebnis) {
+      case 'NichtAbgegeben':
+        return 'n. abg.';
+      case 'Ungueltig':
+        return 'ungültig';
+      default:
+        return ergebnisText(ergebnis);
+    }
   }
 }

@@ -1,30 +1,108 @@
-<h1>Datenstand</h1>
+<section class="seite">
+  <div class="seitenkopf">
+    <div>
+      <p class="ueberzeile-klein">Transparenz</p>
+      <h1>Datenstand</h1>
+      <p>
+        Wann wurden die Daten zuletzt aktualisiert und wie viele Abstimmungen, Stimmen und
+        Abgeordnete stecken in der Datenbank?
+      </p>
+    </div>
+    <a class="knopf knopf--sekundaer" routerLink="/api">API erkunden</a>
+  </div>
 
-@if (laedt()) {
-  <p>Wird geladen ...</p>
-}
+  @if (laedt()) {
+    <p class="laden">Datenstand wird geladen ...</p>
+  }
 
-@if (fehler(); as meldung) {
-  <p class="fehler">{{ meldung }}</p>
-}
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler fehler">
+      <strong>Datenstand nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
+  }
 
-@if (datenstand(); as d) {
-  <dl class="kennzahlen">
-    <div>
-      <dt>Letzter erfolgreicher Import</dt>
-      <dd>{{ d.letzterImport ? (d.letzterImport | date: 'dd.MM.yyyy HH:mm') : '-' }}</dd>
-    </div>
-    <div>
-      <dt>Abstimmungen</dt>
-      <dd>{{ d.abstimmungen }}</dd>
-    </div>
-    <div>
-      <dt>Stimmen</dt>
-      <dd>{{ d.stimmen }}</dd>
-    </div>
-    <div>
-      <dt>Abgeordnete</dt>
-      <dd>{{ d.abgeordnete }}</dd>
-    </div>
-  </dl>
-}
+  @if (datenstand(); as d) {
+    <dl class="kennzahlen status-kennzahlen">
+      <div class="kennzahl-karte status-karte">
+        <span class="status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <dt>Letzter erfolgreicher Import</dt>
+        <dd class="status-datum">
+          {{ d.letzterImport ? (d.letzterImport | date: 'dd.MM.yyyy, HH:mm') + ' Uhr' : '–' }}
+        </dd>
+      </div>
+
+      <div class="kennzahl-karte status-karte">
+        <span class="status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M7 3h7l4 4v14H7z" />
+            <path d="M14 3v5h5M10 12h5M10 16h5" />
+          </svg>
+        </span>
+        <dt>Abstimmungen</dt>
+        <dd>{{ zahl(d.abstimmungen) }}</dd>
+      </div>
+
+      <div class="kennzahl-karte status-karte">
+        <span class="status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 20V9M10 20V4M16 20v-6M22 20H2" />
+          </svg>
+        </span>
+        <dt>Einzelstimmen</dt>
+        <dd>{{ zahl(d.stimmen) }}</dd>
+      </div>
+
+      <div class="kennzahl-karte status-karte">
+        <span class="status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3.5 20c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5" />
+            <circle cx="17" cy="9" r="2.3" />
+            <path d="M15 14.7c2.8 0 5 2 5 4.8" />
+          </svg>
+        </span>
+        <dt>Abgeordnete</dt>
+        <dd>{{ zahl(d.abgeordnete) }}</dd>
+      </div>
+    </dl>
+
+    <section class="panel quellen-panel">
+      <div class="panel-kopf">
+        <div>
+          <h2>Woher die Daten kommen</h2>
+          <p class="panel-unter">Nur offizielle, für Maschinen gedachte Schnittstellen</p>
+        </div>
+      </div>
+
+      <div class="quellen-grid">
+        <div class="quelle">
+          <strong>DIP</strong>
+          <p>
+            Dokumentations- und Informationssystem für Parlamentsmaterialien: Personen, Vorgänge
+            und Plenarprotokolle des Deutschen Bundestages.
+          </p>
+        </div>
+        <div class="quelle">
+          <strong>abgeordnetenwatch</strong>
+          <p>
+            Namentliche Abstimmungen, Einzelstimmen und Mandate unter der Lizenz CC0. Die Daten
+            werden täglich nachts aktualisiert.
+          </p>
+        </div>
+        <div class="quelle">
+          <strong>Nur lesend</strong>
+          <p>
+            Die API stellt die Datenbank bereit. Besucher lösen keine Anfragen an DIP oder
+            abgeordnetenwatch aus.
+          </p>
+        </div>
+      </div>
+    </section>
+  }
+</section>

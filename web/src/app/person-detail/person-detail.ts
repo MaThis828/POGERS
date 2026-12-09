@@ -3,8 +3,9 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { initialen, parteifarbe } from '../darstellung';
 import { FilterKriterium, datumDeutsch, enthaelt, passtKriterium, spaltenwerte } from '../filter';
-import { PersonDetail, PersonStimme, ergebnisText } from '../person';
+import { PersonDetail, PersonStimme, VoteResult, ergebnisText } from '../person';
 import { PersonService } from '../person.service';
 import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 
@@ -64,6 +65,8 @@ export class PersonDetailSeite implements OnInit {
     });
   });
 
+  readonly teilnahmeAnteil = computed(() => this.person()?.anwesenheitProzent ?? 0);
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id <= 0) {
@@ -86,5 +89,40 @@ export class PersonDetailSeite implements OnInit {
         this.laedt.set(false);
       },
     });
+  }
+
+  farbe(fraktion: string | null): string {
+    return parteifarbe(fraktion);
+  }
+
+  initialen(person: PersonDetail): string {
+    return initialen(person.vorname, person.nachname);
+  }
+
+  stimmKlasse(ergebnis: VoteResult | null): string {
+    switch (ergebnis) {
+      case 'Ja':
+        return 'ja';
+      case 'Nein':
+        return 'nein';
+      case 'Enthaltung':
+        return 'enthaltung';
+      default:
+        return 'neutral';
+    }
+  }
+
+  stimmKurz(ergebnis: VoteResult | null): string {
+    if (ergebnis === 'NichtAbgegeben') {
+      return 'n. abg.';
+    }
+    if (ergebnis === 'Ungueltig') {
+      return 'ungültig';
+    }
+    return ergebnisText(ergebnis);
+  }
+
+  abweichendText(abweichend: boolean): string {
+    return abweichend ? 'Ja' : 'Nein';
   }
 }

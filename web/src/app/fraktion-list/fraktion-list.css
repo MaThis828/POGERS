@@ -1,3 +1,71 @@
-.fehler {
-  color: #a00;
+.sitz-panel {
+  margin-bottom: 20px;
+}
+
+.sitzbalken {
+  display: flex;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.sitzbalken span {
+  height: 100%;
+  min-width: 2px;
+}
+
+.sitzbalken span + span {
+  border-left: 2px solid var(--surface);
+}
+
+.sitz-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 16px;
+}
+
+.sitz-legende a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  text-decoration: none;
+}
+
+.sitz-legende a:hover {
+  color: var(--accent);
+}
+
+.sitz-legende b {
+  color: var(--text);
+}
+
+.punkt {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.fraktions-zelle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kurzform {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.sitze {
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .sitz-legende {
+    gap: 8px 14px;
+  }
 }
