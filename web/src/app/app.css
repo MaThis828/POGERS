@@ -117,16 +117,6 @@ nav a.aktiv {
   font-weight: 700;
 }
 
-nav a.aktiv::after {
-  position: absolute;
-  margin-top: 34px;
-  width: 18px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent);
-  content: '';
-}
-
 .kopf-aktionen {
   display: flex;
   flex: 0 0 auto;
@@ -301,10 +291,6 @@ main {
     width: 100%;
     height: 34px;
     overflow-x: auto;
-  }
-
-  nav a.aktiv::after {
-    display: none;
   }
 
   .fuss-inhalt {
