@@ -1,23 +1,23 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
-  it('zeigt die Personenliste', () => {
+  it('zeigt die Navigation mit allen Bereichen', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne(r => r.url === '/api/personen').flush([]);
-    fixture.detectChanges();
 
-    const ueberschrift = (fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent;
-    expect(ueberschrift).toContain('Abgeordnete der 21. Wahlperiode');
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map(
+      (a) => a.textContent?.trim(),
+    );
+
+    expect(links).toEqual(['Personen', 'Abstimmungen', 'Fraktionen', 'Status', 'API']);
   });
 });

@@ -1,1 +1,14 @@
-<app-person-list />
+<header class="kopf">
+  <a class="marke" routerLink="/personen">POGERS</a>
+  <nav>
+    <a routerLink="/personen" routerLinkActive="aktiv">Personen</a>
+    <a routerLink="/abstimmungen" routerLinkActive="aktiv">Abstimmungen</a>
+    <a routerLink="/fraktionen" routerLinkActive="aktiv">Fraktionen</a>
+    <a routerLink="/status" routerLinkActive="aktiv">Status</a>
+    <a routerLink="/api" routerLinkActive="aktiv">API</a>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>

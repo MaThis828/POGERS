@@ -1,1 +1,31 @@
 /* You can add global styles to this file, and also import other style files */
+
+table {
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+th,
+td {
+  border: 1px solid #ccc;
+  padding: 0.35rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #f2f2f2;
+}
+
+th input,
+th select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.35rem;
+  font-weight: normal;
+}
+
+.suche input {
+  margin-left: 0.5rem;
+}
