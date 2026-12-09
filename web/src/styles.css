@@ -62,6 +62,7 @@
 
 html {
   scroll-behavior: smooth;
+  background: var(--bg);
 }
 
 body {
@@ -82,6 +83,23 @@ body {
 
 a {
   color: var(--accent);
+}
+
+/* Weicher, gleichmäßiger Übergang, solange das Farbschema gewechselt wird. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-wechsel,
+  html.theme-wechsel *,
+  html.theme-wechsel *::before,
+  html.theme-wechsel *::after {
+    transition:
+      background-color 0.24s ease,
+      border-color 0.24s ease,
+      color 0.24s ease,
+      fill 0.24s ease,
+      opacity 0.24s ease,
+      stroke 0.24s ease,
+      box-shadow 0.24s ease !important;
+  }
 }
 
 button,
@@ -218,6 +236,15 @@ h1.seiten-titel {
 
 .knopf--primar:hover {
   background: var(--navy-2);
+}
+
+[data-theme='dark'] .knopf--primar {
+  background: var(--accent);
+  color: #061225;
+}
+
+[data-theme='dark'] .knopf--primar:hover {
+  background: #8db3ff;
 }
 
 .knopf--sekundaer {

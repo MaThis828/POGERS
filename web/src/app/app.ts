@@ -21,6 +21,8 @@ export class App implements OnInit {
   readonly dunkel = signal(false);
   readonly datenstand = signal<Datenstand | null>(null);
 
+  private themeTimer?: ReturnType<typeof setTimeout>;
+
   constructor() {
     const gespeichert = this.leseGespeichertesTheme();
     const dunkel =
@@ -51,7 +53,7 @@ export class App implements OnInit {
   umschalten(): void {
     const dunkel = !this.dunkel();
     this.dunkel.set(dunkel);
-    this.wendeThemeAn(dunkel);
+    this.wendeThemeAn(dunkel, true);
 
     try {
       localStorage.setItem('pogers-theme', dunkel ? 'dark' : 'light');
@@ -68,9 +70,24 @@ export class App implements OnInit {
     }
   }
 
-  private wendeThemeAn(dunkel: boolean): void {
-    if (typeof document !== 'undefined') {
-      document.documentElement.dataset['theme'] = dunkel ? 'dark' : 'hell';
+  private wendeThemeAn(dunkel: boolean, animiert = false): void {
+    if (typeof document === 'undefined') {
+      return;
     }
+
+    const root = document.documentElement;
+
+    if (animiert) {
+      root.classList.add('theme-wechsel');
+      if (this.themeTimer !== undefined) {
+        clearTimeout(this.themeTimer);
+      }
+      this.themeTimer = setTimeout(() => {
+        root.classList.remove('theme-wechsel');
+        this.themeTimer = undefined;
+      }, 280);
+    }
+
+    root.dataset['theme'] = dunkel ? 'dark' : 'hell';
   }
 }

@@ -5,6 +5,22 @@
     <title>POGERS – Bundestag Monitor</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Farbschema vor dem ersten Paint setzen, damit beim Laden nichts aufblitzt.
+      (function () {
+        try {
+          var gespeichert = localStorage.getItem('pogers-theme');
+          var dunkel =
+            gespeichert === 'dark' ||
+            (gespeichert === null &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dunkel ? 'dark' : 'hell';
+        } catch (e) {
+          document.documentElement.dataset.theme = 'hell';
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="POGERS macht namentliche Abstimmungen des Bundestags und das Wahlverhalten der Abgeordneten transparent."

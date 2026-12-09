@@ -27,14 +27,24 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, var(--bg) 0%, rgb(245 247 251 / 92%) 34%, rgb(245 247 251 / 20%) 70%),
-    linear-gradient(0deg, var(--bg) 0%, transparent 22%);
+    linear-gradient(90deg, #f5f7fb 0%, rgb(245 247 251 / 92%) 34%, rgb(245 247 251 / 20%) 70%),
+    linear-gradient(0deg, #f5f7fb 0%, transparent 22%);
 }
 
-[data-theme='dark'] .hero-schleier {
+/* Dunkle Variante als eigene Ebene, damit der Wechsel weich überblendet. */
+.hero-schleier::after {
+  position: absolute;
+  inset: 0;
   background:
-    linear-gradient(90deg, var(--bg) 0%, rgb(9 17 31 / 94%) 34%, rgb(9 17 31 / 44%) 72%),
-    linear-gradient(0deg, var(--bg) 0%, transparent 24%);
+    linear-gradient(90deg, #09111f 0%, rgb(9 17 31 / 94%) 34%, rgb(9 17 31 / 44%) 72%),
+    linear-gradient(0deg, #09111f 0%, transparent 24%);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  content: '';
+}
+
+:host-context([data-theme='dark']) .hero-schleier::after {
+  opacity: 1;
 }
 
 .hero-inhalt {
@@ -93,7 +103,7 @@
   backdrop-filter: blur(10px);
 }
 
-[data-theme='dark'] .hero-kennzahlen {
+:host-context([data-theme='dark']) .hero-kennzahlen {
   background: rgb(17 26 46 / 90%);
 }
 
@@ -134,7 +144,7 @@
   line-height: 1.1;
 }
 
-.kennzahl span {
+.kennzahl strong + span {
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
@@ -806,13 +816,13 @@
   .hero-schleier {
     background:
       linear-gradient(90deg, rgb(245 247 251 / 96%) 0%, rgb(245 247 251 / 82%) 100%),
-      linear-gradient(0deg, var(--bg) 0%, transparent 20%);
+      linear-gradient(0deg, #f5f7fb 0%, transparent 20%);
   }
 
-  [data-theme='dark'] .hero-schleier {
+  .hero-schleier::after {
     background:
       linear-gradient(90deg, rgb(9 17 31 / 96%) 0%, rgb(9 17 31 / 86%) 100%),
-      linear-gradient(0deg, var(--bg) 0%, transparent 20%);
+      linear-gradient(0deg, #09111f 0%, transparent 20%);
   }
 
   .hero-inhalt {
