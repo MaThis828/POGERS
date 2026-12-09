@@ -135,56 +135,6 @@ nav a.aktiv::after {
   margin-left: auto;
 }
 
-.globale-suche {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.globale-suche input {
-  width: 210px;
-  height: 38px;
-  padding: 0 38px 0 13px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.8rem;
-  outline: none;
-  transition:
-    border-color 0.15s ease,
-    width 0.2s ease;
-}
-
-.globale-suche input:focus {
-  width: 250px;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
-.globale-suche button {
-  position: absolute;
-  right: 4px;
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.globale-suche button:hover {
-  color: var(--accent);
-}
-
-.globale-suche svg {
-  width: 17px;
-  height: 17px;
-}
-
 .theme-knopf {
   display: grid;
   width: 38px;
@@ -317,14 +267,6 @@ main {
   nav a {
     padding: 0 8px;
   }
-
-  .globale-suche input {
-    width: 150px;
-  }
-
-  .globale-suche input:focus {
-    width: 180px;
-  }
 }
 
 @media (max-width: 900px) {
@@ -338,10 +280,6 @@ main {
 
   nav a {
     font-size: 0.76rem;
-  }
-
-  .globale-suche {
-    display: none;
   }
 }
 

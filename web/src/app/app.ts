@@ -1,23 +1,20 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Datenstand } from './datenstand';
 import { StatusService } from './status.service';
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, FormsModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [DatePipe, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App implements OnInit {
   private readonly statusService = inject(StatusService);
-  private readonly router = inject(Router);
 
   readonly wahlperiode = 21;
   readonly jahr = new Date().getFullYear();
-  readonly suche = signal('');
   readonly dunkel = signal(false);
   readonly datenstand = signal<Datenstand | null>(null);
 
@@ -40,13 +37,6 @@ export class App implements OnInit {
     this.statusService.getDatenstand(this.wahlperiode).subscribe({
       next: (datenstand) => this.datenstand.set(datenstand),
       error: () => this.datenstand.set(null),
-    });
-  }
-
-  suchen(): void {
-    const begriff = this.suche().trim();
-    this.router.navigate(['/abstimmungen'], {
-      queryParams: begriff === '' ? {} : { suche: begriff },
     });
   }
 

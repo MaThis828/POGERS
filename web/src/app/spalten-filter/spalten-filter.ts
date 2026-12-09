@@ -184,12 +184,13 @@ export class SpaltenFilter implements OnDestroy {
     const rahmen = this.element.nativeElement.getBoundingClientRect();
     const schriftgroesse = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const abstand = 8;
+    const abstandOben = 4;
     const breite = Math.min(19 * schriftgroesse, window.innerWidth - abstand * 2);
     let links = this.rechts() ? rahmen.right - breite : rahmen.left;
     links = Math.min(Math.max(abstand, links), window.innerWidth - breite - abstand);
 
     this.panelStil.set({
-      top: `${rahmen.bottom + abstand}px`,
+      top: `${rahmen.bottom + abstandOben}px`,
       left: `${links}px`,
       width: `${breite}px`,
     });
