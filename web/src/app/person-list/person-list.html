@@ -88,10 +88,7 @@
           @for (person of sichtbarePersonen(); track person.id) {
             <tr>
               <td>
-                <div class="person-zelle">
-                  <span class="avatar">{{ initialen(person) }}</span>
-                  <a [routerLink]="['/personen', person.id]">{{ person.nachname }}</a>
-                </div>
+                <a [routerLink]="['/personen', person.id]">{{ person.nachname }}</a>
               </td>
               <td>{{ person.vorname }}</td>
               <td class="titel">{{ person.titel ?? '–' }}</td>

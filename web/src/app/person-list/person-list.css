@@ -1,15 +1,3 @@
-.person-zelle {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-.person-zelle .avatar {
-  width: 34px;
-  height: 34px;
-  font-size: 0.7rem;
-}
-
 .titel {
   color: var(--text-muted);
   white-space: nowrap;
