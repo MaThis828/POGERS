@@ -247,7 +247,7 @@ namespace Pogers.Tests
         private static Person Person(int id, string vorname, string nachname, Fraktion fraktion) => new()
         {
             Id = id, Vorname = vorname, Nachname = nachname,
-            Wahlperioden = { new PersonWahlperiode { Wahlperiode = 21, Fraktion = fraktion } }
+            Wahlperioden = { new PersonWahlperiode { Wahlperiode = 21, Fraktion = fraktion, AbgeordnetenwatchMandatId = 1000 + id } }
         };
 
         private static Stimme Stimme(Person person, Fraktion? fraktion, VoteResult ergebnis) =>

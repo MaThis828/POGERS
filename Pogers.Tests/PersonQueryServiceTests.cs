@@ -22,6 +22,15 @@ namespace Pogers.Tests
         }
 
         [Fact]
+        public async Task Personen_ohne_Mandat_erscheinen_nicht()
+        {
+            // Die DIP fuehrt manche Abgeordnete mit Regierungsamt doppelt, der zweite Eintrag hat kein Mandat
+            var ergebnis = await AbfrageAsync(21, "SPD");
+
+            Assert.Equal(new[] { 2, 1 }, ergebnis.Select(p => p.Id));
+        }
+
+        [Fact]
         public async Task Ergebnis_ist_nach_Nachname_sortiert()
         {
             var ergebnis = await AbfrageAsync(21, null);
@@ -94,7 +103,8 @@ namespace Pogers.Tests
                     Person(3, "Friedrich", "Merz", "Dr.", Mitglied(21, cdu)),
                     Person(4, "Ada", "Lovelace", null, Mitglied(21, new Fraktion { Name = "fraktionslos" })),
                     Person(5, "Gregor", "Gysi", null, Mitglied(20, new Fraktion { Name = "DIE LINKE." })),
-                    Person(6, "Cansel", "Kiziltepe", null, Mitglied(21, null)));
+                    Person(6, "Cansel", "Kiziltepe", null, Mitglied(21, null)),
+                    Person(7, "Olaf", "Scholz", null, Mitglied(21, spd), mitMandat: false));
 
                 await ctx.SaveChangesAsync();
             }
@@ -103,8 +113,11 @@ namespace Pogers.Tests
             return await new PersonQueryService(abfrage, new AbstimmungQueryService(abfrage)).GetPersonenAsync(wahlperiode, fraktion);
         }
 
-        private static Person Person(int id, string vorname, string nachname, string? titel, PersonWahlperiode mitglied) =>
-            new() { Id = id, Vorname = vorname, Nachname = nachname, Titel = titel, Wahlperioden = { mitglied } };
+        private static Person Person(int id, string vorname, string nachname, string? titel, PersonWahlperiode mitglied, bool mitMandat = true)
+        {
+            mitglied.AbgeordnetenwatchMandatId = mitMandat ? 1000 + id : null;
+            return new() { Id = id, Vorname = vorname, Nachname = nachname, Titel = titel, Wahlperioden = { mitglied } };
+        }
 
         private static PersonWahlperiode Mitglied(int wahlperiode, Fraktion? fraktion) =>
             new() { Wahlperiode = wahlperiode, Fraktion = fraktion };

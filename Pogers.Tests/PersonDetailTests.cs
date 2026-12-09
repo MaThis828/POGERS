@@ -1,3 +1,4 @@
+using Pogers.Core.Entities;
 using Pogers.Core.WorkItems;
 using Pogers.Infrastructure.Services;
 using static Pogers.Tests.AbstimmungQueryServiceTests;
@@ -95,6 +96,27 @@ namespace Pogers.Tests
                 new FraktionItem("CDU/CSU", "cdu", 2, 1),
                 new FraktionItem("fraktionslos", "fraktionslos", 1, 0)
             }, fraktionen);
+        }
+
+        [Fact]
+        public async Task Mitglieder_zaehlen_nur_Personen_mit_Mandat()
+        {
+            using var db = await TestdatenAsync();
+            using (var ctx = db.NewContext())
+            {
+                // Zweiter DIP-Eintrag eines Abgeordneten, ohne Mandat bei abgeordnetenwatch
+                var spd = ctx.Fraktionen.Single(f => f.Name == "SPD");
+                ctx.Personen.Add(new Person
+                {
+                    Id = 99, Vorname = "Lars", Nachname = "Klingbeil",
+                    Wahlperioden = { new PersonWahlperiode { Wahlperiode = 21, Fraktion = spd } }
+                });
+                await ctx.SaveChangesAsync();
+            }
+
+            var fraktionen = await Dienst(db).GetFraktionenAsync(21);
+
+            Assert.Equal(3, fraktionen.Single(f => f.Name == "SPD").Mitglieder);
         }
 
         [Fact]

@@ -24,10 +24,7 @@ namespace Pogers.Infrastructure.Services
             int wahlperiode, string? fraktion, CancellationToken ct = default)
         {
             // Ausgangspunkt ist die Mitgliedschaft, dort haengt die Fraktion je Wahlperiode
-            // Nur mit Fraktion: ohne sind es Bundesratsmitglieder oder Regierungsrollen ohne Mandat
-            var abfrage = _db.PersonWahlperioden
-                .AsNoTracking()
-                .Where(pw => pw.Wahlperiode == wahlperiode && pw.Fraktion != null);
+            var abfrage = Abgeordnete(wahlperiode);
 
             // Name oder Kurzform, z. B. "gruene"; wenige Fraktionen, darum im Speicher aufgeloest
             if (!string.IsNullOrWhiteSpace(fraktion))
@@ -79,9 +76,7 @@ namespace Pogers.Infrastructure.Services
         public async Task<IReadOnlyList<FraktionItem>> GetFraktionenAsync(int wahlperiode, CancellationToken ct = default)
         {
             // Mitglieder: gleiche Grundlage wie die Personenliste, damit die Zahl zum gefilterten Ergebnis passt
-            var mitglieder = await _db.PersonWahlperioden
-                .AsNoTracking()
-                .Where(pw => pw.Wahlperiode == wahlperiode && pw.Fraktion != null)
+            var mitglieder = await Abgeordnete(wahlperiode)
                 .GroupBy(pw => pw.Fraktion!.Name)
                 .Select(g => new { Name = g.Key, Anzahl = g.Count() })
                 .ToDictionaryAsync(g => g.Name, g => g.Anzahl, ct);
@@ -106,6 +101,16 @@ namespace Pogers.Infrastructure.Services
                 .ThenBy(f => f.Name, StringComparer.Ordinal)
                 .ToList();
         }
+
+        // Nur mit Fraktion: ohne sind es Bundesratsmitglieder oder Regierungsrollen.
+        // Nur mit Mandat: die DIP fuehrt manche Abgeordnete mit Regierungsamt unter einer zweiten Id,
+        // dieser Eintrag hat kein Mandat bei abgeordnetenwatch und keine Stimmen.
+        private IQueryable<PersonWahlperiode> Abgeordnete(int wahlperiode) =>
+            _db.PersonWahlperioden
+                .AsNoTracking()
+                .Where(pw => pw.Wahlperiode == wahlperiode
+                    && pw.Fraktion != null
+                    && pw.AbgeordnetenwatchMandatId != null);
 
         /// <returns>Prozent mit einer Nachkommastelle</returns>
         public static double Anteil(int teil, int gesamt) => Math.Round(100.0 * teil / gesamt, 1);
