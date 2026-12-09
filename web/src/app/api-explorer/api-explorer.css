@@ -1,0 +1,41 @@
+.endpunkte {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.endpunkte li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.endpunkte p {
+  margin: 0.25rem 0 0;
+  color: #555;
+}
+
+code {
+  margin-left: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.antwort {
+  margin-top: 2rem;
+}
+
+.json {
+  padding: 1rem;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  overflow: auto;
+  max-height: 40rem;
+  font-size: 0.85rem;
+}
+
+.fehler {
+  color: #a00;
+}

@@ -1,0 +1,30 @@
+<h1>Datenstand</h1>
+
+@if (laedt()) {
+  <p>Wird geladen ...</p>
+}
+
+@if (fehler(); as meldung) {
+  <p class="fehler">{{ meldung }}</p>
+}
+
+@if (datenstand(); as d) {
+  <dl class="kennzahlen">
+    <div>
+      <dt>Letzter erfolgreicher Import</dt>
+      <dd>{{ d.letzterImport ? (d.letzterImport | date: 'dd.MM.yyyy HH:mm') : '-' }}</dd>
+    </div>
+    <div>
+      <dt>Abstimmungen</dt>
+      <dd>{{ d.abstimmungen }}</dd>
+    </div>
+    <div>
+      <dt>Stimmen</dt>
+      <dd>{{ d.stimmen }}</dd>
+    </div>
+    <div>
+      <dt>Abgeordnete</dt>
+      <dd>{{ d.abgeordnete }}</dd>
+    </div>
+  </dl>
+}

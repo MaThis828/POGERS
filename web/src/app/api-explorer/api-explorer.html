@@ -1,0 +1,45 @@
+<h1>API-Endpunkte</h1>
+
+<p>
+  Die Antworten werden hier eingebettet angezeigt. Die Navigation bleibt dabei sichtbar, statt auf
+  eine reine Json-Seite zu wechseln.
+</p>
+
+<ul class="endpunkte">
+  @for (endpunkt of endpunkte; track endpunkt.pfad) {
+    <li>
+      <div>
+        <strong>{{ endpunkt.name }}</strong>
+        <code>{{ endpunkt.pfad }}</code>
+        <p>{{ endpunkt.beschreibung }}</p>
+      </div>
+      <button type="button" (click)="zeige(endpunkt)">Anzeigen</button>
+    </li>
+  }
+</ul>
+
+@if (gewaehlt(); as endpunkt) {
+  <section class="antwort">
+    <h2>{{ endpunkt.name }}</h2>
+
+    @if (endpunkt.idNoetig) {
+      <label>
+        Id:
+        <input type="number" min="1" [(ngModel)]="id" />
+      </label>
+      <button type="button" (click)="lade()">Laden</button>
+    }
+
+    @if (laedt()) {
+      <p>Wird geladen ...</p>
+    }
+
+    @if (fehler(); as meldung) {
+      <p class="fehler">{{ meldung }}</p>
+    }
+
+    @if (json(); as inhalt) {
+      <pre class="json">{{ inhalt }}</pre>
+    }
+  </section>
+}
