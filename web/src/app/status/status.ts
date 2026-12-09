@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { zahl } from '../darstellung';
 import { Datenstand } from '../datenstand';
 import { StatusService } from '../status.service';
 
@@ -17,6 +18,7 @@ export class DatenstandSeite implements OnInit {
   readonly datenstand = signal<Datenstand | null>(null);
   readonly laedt = signal(false);
   readonly fehler = signal<string | null>(null);
+  readonly zahl = zahl;
 
   ngOnInit(): void {
     this.laedt.set(true);

@@ -1,14 +1,118 @@
 <header class="kopf">
-  <a class="marke" routerLink="/abstimmungen">POGERS</a>
-  <nav>
-    <a routerLink="/abstimmungen" routerLinkActive="aktiv">Abstimmungen</a>
-    <a routerLink="/fraktionen" routerLinkActive="aktiv">Fraktionen</a>
-    <a routerLink="/personen" routerLinkActive="aktiv">Personen</a>
-    <a routerLink="/status" routerLinkActive="aktiv">Status</a>
-    <a routerLink="/api" routerLinkActive="aktiv">API</a>
-  </nav>
+  <div class="kopf-inhalt">
+    <a class="marke" routerLink="/" aria-label="POGERS – Startseite">
+      <span class="marke-zeichen" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M8 17 20 8l12 9H8Z" fill="currentColor" />
+          <path d="M11 19v7M16 19v7M20 19v7M24 19v7M29 19v7" stroke="currentColor" stroke-width="2" />
+          <path d="M8 29h24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M20 7v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="marke-text">
+        <strong>POGERS</strong>
+        <small>Bundestag Monitor</small>
+      </span>
+    </a>
+
+    <nav aria-label="Hauptnavigation">
+      <a routerLink="/abstimmungen" routerLinkActive="aktiv">Abstimmungen</a>
+      <a routerLink="/fraktionen" routerLinkActive="aktiv">Fraktionen</a>
+      <a routerLink="/personen" routerLinkActive="aktiv">Personen</a>
+      <a routerLink="/status" routerLinkActive="aktiv">Status</a>
+      <a routerLink="/api" routerLinkActive="aktiv">API</a>
+    </nav>
+
+    <div class="kopf-aktionen">
+      <button
+        class="theme-knopf"
+        type="button"
+        [attr.aria-label]="dunkel() ? 'Hellen Modus aktivieren' : 'Dunkelmodus aktivieren'"
+        [attr.title]="dunkel() ? 'Hellen Modus aktivieren' : 'Dunkelmodus aktivieren'"
+        (click)="umschalten()"
+      >
+        @if (dunkel()) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="4.2" />
+            <path
+              d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"
+            />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M20 15.4A8.4 8.4 0 0 1 8.6 4a8.4 8.4 0 1 0 11.4 11.4Z" />
+          </svg>
+        }
+      </button>
+    </div>
+  </div>
 </header>
 
 <main>
   <router-outlet />
 </main>
+
+<footer class="fuss">
+  <div class="fuss-inhalt">
+    <div class="fuss-marke">
+      <span class="marke-zeichen marke-zeichen--klein" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M8 17 20 8l12 9H8Z" fill="currentColor" />
+          <path d="M11 19v7M16 19v7M20 19v7M24 19v7M29 19v7" stroke="currentColor" stroke-width="2" />
+          <path d="M8 29h24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M20 7v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
+      <div>
+        <strong>Datenbasis</strong>
+        <p>DIP und abgeordnetenwatch · Öffentliche Daten des Deutschen Bundestages</p>
+      </div>
+    </div>
+
+    <div class="fuss-status">
+      <span class="fuss-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      </span>
+      <div>
+        <strong>Letzte Aktualisierung</strong>
+        <p>
+          @if (datenstand()?.letzterImport; as letzterImport) {
+            {{ letzterImport | date: 'dd.MM.yyyy, HH:mm' }} Uhr
+          } @else {
+            Wird geladen ...
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="fuss-links">
+      <a routerLink="/api">
+        <span class="fuss-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3" />
+          </svg>
+        </span>
+        <span>
+          <strong>Open Data</strong>
+          <p>API erkunden und Daten herunterladen</p>
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <div class="fuss-unten">
+    <span>© {{ jahr }} POGERS · Wahlperiode {{ wahlperiode }}</span>
+    <span>
+      Foto:
+      <a
+        href="https://commons.wikimedia.org/wiki/File:Reichstag_building_Berlin_view_from_west_before_sunset.jpg"
+        target="_blank"
+        rel="noopener"
+        >Jürgen Matern</a
+      >, CC BY-SA 3.0
+    </span>
+  </div>
+</footer>

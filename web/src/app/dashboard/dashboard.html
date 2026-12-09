@@ -1,0 +1,421 @@
+<section class="hero">
+  <div class="hero-bild" aria-hidden="true"></div>
+  <div class="hero-schleier" aria-hidden="true"></div>
+
+  <div class="hero-inhalt">
+    <div class="hero-text">
+      <p class="ueberzeile">Bundestag Monitor · Wahlperiode {{ wahlperiode }}</p>
+      <h1>Transparenz. Daten.<br /><span>Demokratie.</span></h1>
+      <p class="hero-lead">
+        Wir erfassen alle namentlichen Abstimmungen des Bundestags und das Wahlverhalten der
+        Abgeordneten – verständlich, transparent und vergleichbar.
+      </p>
+
+      <div class="hero-aktionen">
+        <a class="knopf knopf--primar" routerLink="/abstimmungen">
+          Abstimmungen entdecken
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="knopf knopf--sekundaer" routerLink="/fraktionen">Sitzverteilung ansehen</a>
+      </div>
+    </div>
+
+    <aside class="hero-kennzahlen karte" aria-label="Datenbestand">
+      <div class="kennzahl">
+        <span class="kennzahl-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M7 3h7l4 4v14H7z" />
+            <path d="M14 3v5h5M10 12h5M10 16h5" />
+          </svg>
+        </span>
+        <div>
+          <strong>{{ zahl(datenstand()?.abstimmungen) }}</strong>
+          <span>Abstimmungen erfasst</span>
+        </div>
+      </div>
+
+      <div class="kennzahl">
+        <span class="kennzahl-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3.5 20c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5" />
+            <circle cx="17" cy="9" r="2.3" />
+            <path d="M15 14.7c2.8 0 5 2 5 4.8" />
+          </svg>
+        </span>
+        <div>
+          <strong>{{ zahl(datenstand()?.abgeordnete) }}</strong>
+          <span>Abgeordnete analysiert</span>
+        </div>
+      </div>
+
+      <div class="kennzahl">
+        <span class="kennzahl-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 20V9M10 20V4M16 20v-6M22 20H2" />
+          </svg>
+        </span>
+        <div>
+          <strong>{{ zahl(datenstand()?.stimmen) }}</strong>
+          <span>Einzelstimmen erfasst</span>
+        </div>
+      </div>
+
+      @if (datenstand()?.letzterImport; as letzterImport) {
+        <p class="kennzahlen-fuss">
+          Letzte Aktualisierung
+          <span>{{ letzterImport | date: 'dd.MM.yyyy, HH:mm' }} Uhr</span>
+        </p>
+      }
+    </aside>
+  </div>
+</section>
+
+<section class="dashboard">
+  @if (laedt()) {
+    <div class="ladebalken" role="status" aria-label="Daten werden geladen"></div>
+  }
+
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler">
+      <strong>Daten nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
+  }
+
+  <div class="raster">
+    <article class="karte karte--aktuell">
+      <header class="karte-kopf">
+        <div>
+          <p class="karte-ueberzeile">Aktuelle Abstimmung</p>
+        </div>
+        @if (aktuell(); as a) {
+          <span class="badge badge--{{ ergebnisKlasse(a) }}">{{ ergebnisText(a) }}</span>
+        }
+      </header>
+
+      @if (aktuell(); as a) {
+        <h2 class="karte-titel">
+          <a [routerLink]="['/abstimmungen', a.id]">{{ a.titel }}</a>
+        </h2>
+        <p class="karte-meta">
+          {{ datumKurz(a.datum) }}
+          @if (a.sitzungsnr !== null) {
+            · Sitzung {{ a.sitzungsnr }}
+          }
+          @if (a.themen.length > 0) {
+            · {{ a.themen[0] }}
+          }
+        </p>
+
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 240 180" role="img" aria-label="Stimmenverteilung">
+            <circle
+              class="gauge-spur"
+              cx="120"
+              cy="105"
+              [attr.r]="gauge().radius"
+              [attr.stroke-dasharray]="gauge().bogen + ' ' + (gauge().umfang - gauge().bogen)"
+              transform="rotate(150 120 105)"
+            />
+            @for (segment of gauge().segmente; track segment.name) {
+              <circle
+                class="gauge-segment"
+                cx="120"
+                cy="105"
+                [attr.r]="gauge().radius"
+                [attr.stroke]="segment.farbe"
+                [attr.stroke-dasharray]="
+                  segment.laenge + ' ' + (gauge().umfang - segment.laenge)
+                "
+                [attr.stroke-dashoffset]="segment.offset"
+                transform="rotate(150 120 105)"
+              />
+            }
+            <text x="120" y="88" class="gauge-label">Ergebnis</text>
+            <text x="120" y="116" class="gauge-ergebnis">{{ ergebnisText(a) }}</text>
+            <text x="120" y="137" class="gauge-detail">
+              {{ abgegeben() }} Stimmen abgegeben
+            </text>
+          </svg>
+        </div>
+
+        <div class="legende">
+          <span><i class="punkt-farbe" style="background: #15803d"></i>Ja <b>{{ a.ja }}</b></span>
+          <span
+            ><i class="punkt-farbe" style="background: #dc2626"></i>Nein <b>{{ a.nein }}</b></span
+          >
+          <span
+            ><i class="punkt-farbe" style="background: #94a3b8"></i>Enthaltung
+            <b>{{ a.enthaltung }}</b></span
+          >
+          <span
+            ><i class="punkt-farbe" style="background: #e2e8f0"></i>Nicht abg.
+            <b>{{ a.nichtAbgegeben }}</b></span
+          >
+        </div>
+
+        <a class="karte-link" [routerLink]="['/abstimmungen', a.id]">
+          Details zur Abstimmung <span aria-hidden="true">→</span>
+        </a>
+      } @else {
+        <p class="leer">Es ist noch keine Abstimmung geladen.</p>
+      }
+    </article>
+
+    <article class="karte karte--fraktionen">
+      <header class="karte-kopf">
+        <div>
+          <p class="karte-ueberzeile">Wie stimmen die Fraktionen ab?</p>
+        </div>
+        @if (detail(); as d) {
+          <a class="karte-kopf-link" [routerLink]="['/abstimmungen', d.id]">
+            Fraktionsvergleich →
+          </a>
+        }
+      </header>
+
+      @if (fraktionsbalken().length > 0) {
+        <p class="karte-unterzeile">
+          Ergebnis der letzten Abstimmung · {{ detail()?.titel }}
+        </p>
+
+        <div class="fraktionsliste">
+          @for (f of fraktionsbalken(); track f.fraktion) {
+            <div class="fraktionszeile">
+              <div class="fraktionszeile-kopf">
+                <span class="fraktionsname">
+                  <i class="punkt-farbe" [style.background]="f.farbe"></i>
+                  {{ f.kurz }}
+                </span>
+                <span class="fraktionszahlen">
+                  <b class="zahl-ja">{{ f.ja }}</b> Ja
+                  <span class="trenner">·</span>
+                  <b class="zahl-nein">{{ f.nein }}</b> Nein
+                  @if (f.enthaltung > 0) {
+                    <span class="trenner">·</span>
+                    <b>{{ f.enthaltung }}</b> Enth.
+                  }
+                </span>
+              </div>
+              <div
+                class="balken"
+                role="img"
+                [attr.aria-label]="
+                  f.fraktion + ': ' + f.ja + ' Ja, ' + f.nein + ' Nein, ' + f.enthaltung + ' Enthaltung'
+                "
+              >
+                @for (segment of f.segmente; track segment.name) {
+                  <span
+                    [style.width.%]="segment.anteil"
+                    [style.background]="segment.farbe"
+                    [title]="segment.name + ': ' + segment.wert"
+                  ></span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="legende legende--klein">
+          <span><i class="punkt-farbe" style="background: #15803d"></i>Ja</span>
+          <span><i class="punkt-farbe" style="background: #dc2626"></i>Nein</span>
+          <span><i class="punkt-farbe" style="background: #94a3b8"></i>Enthaltung</span>
+          <span><i class="punkt-farbe" style="background: #e2e8f0"></i>Nicht abgegeben</span>
+        </div>
+      } @else {
+        <p class="karte-unterzeile">Sitzverteilung im Bundestag</p>
+
+        <div class="sitzbalken" role="img" aria-label="Sitzverteilung der Fraktionen">
+          @for (f of sitzverteilung(); track f.kurzform) {
+            <span
+              [style.width.%]="f.anteil"
+              [style.background]="f.farbe"
+              [title]="f.name + ': ' + f.sitze + ' Sitze'"
+            ></span>
+          }
+        </div>
+
+        <div class="fraktionsliste fraktionsliste--sitze">
+          @for (f of sitzverteilung(); track f.kurzform) {
+            <div class="fraktionszeile">
+              <div class="fraktionszeile-kopf">
+                <span class="fraktionsname">
+                  <i class="punkt-farbe" [style.background]="f.farbe"></i>
+                  {{ f.kurz }}
+                </span>
+                <span class="fraktionszahlen"><b>{{ f.sitze }}</b> Sitze</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <p class="karte-fuss">{{ sitzGesamt() }} Sitze insgesamt</p>
+      }
+    </article>
+
+    <article class="karte karte--suche">
+      <header class="karte-kopf">
+        <div>
+          <p class="karte-ueberzeile">Abstimmungen durchsuchen</p>
+        </div>
+      </header>
+
+      <form class="suche-form" (ngSubmit)="suchen()">
+        <label class="feld">
+          <span>Suchbegriff</span>
+          <div class="eingabe-mit-icon">
+            <input
+              type="search"
+              name="suche"
+              placeholder="Titel oder Stichwort"
+              [(ngModel)]="suche"
+            />
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+          </div>
+        </label>
+
+        <label class="feld">
+          <span>Themenbereich</span>
+          <select name="thema" [(ngModel)]="thema">
+            <option value="">Alle Themen</option>
+            @for (eintrag of themen(); track eintrag.name) {
+              <option [value]="eintrag.name">{{ eintrag.name }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="feld">
+          <span>Zeitraum</span>
+          <select name="jahr" [(ngModel)]="jahr">
+            <option value="">Gesamter Zeitraum</option>
+            @for (eintrag of jahre(); track eintrag) {
+              <option [value]="eintrag">{{ eintrag }}</option>
+            }
+          </select>
+        </label>
+
+        <button class="knopf knopf--primar knopf--breit" type="submit">Suchen</button>
+      </form>
+    </article>
+
+    <article class="karte karte--verlauf">
+      <header class="karte-kopf">
+        <div>
+          <p class="karte-ueberzeile">Abstimmungen im Zeitverlauf</p>
+        </div>
+        <span class="chip">Letzte 12 Monate</span>
+      </header>
+
+      <p class="karte-unterzeile">Anzahl namentlicher Abstimmungen pro Monat</p>
+
+      <svg
+        class="verlauf"
+        viewBox="0 0 340 150"
+        role="img"
+        aria-label="Abstimmungen pro Monat"
+      >
+        <defs>
+          <linearGradient id="verlaufFlaeche" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        @for (linie of zeitverlauf().raster; track linie.y) {
+          <line x1="34" [attr.y1]="linie.y" x2="332" [attr.y2]="linie.y" class="rasterlinie" />
+          <text x="28" [attr.y]="linie.y + 3" class="rastertext">{{ linie.label }}</text>
+        }
+
+        <path [attr.d]="zeitverlauf().flaeche" fill="url(#verlaufFlaeche)" />
+        <path [attr.d]="zeitverlauf().linie" class="verlaufslinie" />
+
+        @for (punkt of zeitverlauf().punkte; track $index) {
+          <circle [attr.cx]="punkt.x" [attr.cy]="punkt.y" r="2.6" class="verlaufspunkt" />
+          @if ($index % 2 === 0 || $index === 11) {
+            <text [attr.x]="punkt.x" y="146" class="monatstext">{{ punkt.label }}</text>
+          }
+        }
+      </svg>
+
+      <a class="karte-link" routerLink="/abstimmungen">
+        Alle Abstimmungen <span aria-hidden="true">→</span>
+      </a>
+    </article>
+
+    <article class="karte karte--knapp">
+      <header class="karte-kopf">
+        <div>
+          <p class="karte-ueberzeile">Knappste Entscheidungen</p>
+        </div>
+        <a class="karte-kopf-link" routerLink="/abstimmungen">Alle ansehen →</a>
+      </header>
+
+      <p class="karte-unterzeile">Der kleinste Abstand zwischen Ja und Nein</p>
+
+      <ol class="knappste">
+        @for (abstimmung of knappste(); track abstimmung.id; let i = $index) {
+          <li>
+            <span class="rang">{{ i + 1 }}</span>
+            <div class="knappste-text">
+              <a [routerLink]="['/abstimmungen', abstimmung.id]">{{ abstimmung.titel }}</a>
+              <span class="knappste-meta">
+                {{ datumKurz(abstimmung.datum) }} · {{ abstimmung.abgegeben }} Stimmen abgegeben
+              </span>
+            </div>
+            <div class="knappste-wert">
+              <span class="badge badge--{{ ergebnisKlasse(abstimmung) }}">
+                {{ ergebnisText(abstimmung) }}
+              </span>
+              <strong>{{ abstimmung.unterschied }} <small>Stimmen</small></strong>
+            </div>
+          </li>
+        } @empty {
+          <li class="leer">Noch keine Abstimmungen geladen.</li>
+        }
+      </ol>
+    </article>
+
+    <article class="karte karte--themen">
+      <header class="karte-kopf">
+        <div>
+          <p class="karte-ueberzeile">Themen</p>
+        </div>
+        <a class="karte-kopf-link" routerLink="/abstimmungen">Alle Themen →</a>
+      </header>
+
+      <p class="karte-unterzeile">Nach Anzahl der Abstimmungen</p>
+
+      <ul class="themenliste">
+        @for (thema of themenTop(); track thema.name) {
+          <li>
+            <a routerLink="/abstimmungen" [queryParams]="{ thema: thema.name }">
+              <span class="themen-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M5 4h14v16H5z" />
+                  <path d="M8 8h8M8 12h8M8 16h5" />
+                </svg>
+              </span>
+              <span class="themen-name">{{ thema.name }}</span>
+              <span class="themen-anzahl">{{ thema.anzahl }}</span>
+              <span class="themen-balken" aria-hidden="true">
+                <span [style.width.%]="thema.anteil"></span>
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="leer">Noch keine Themen geladen.</li>
+        }
+      </ul>
+    </article>
+  </div>
+</section>

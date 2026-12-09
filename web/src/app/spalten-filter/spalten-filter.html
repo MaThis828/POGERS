@@ -7,19 +7,30 @@
   (click)="umschalten()"
 >
   <span>{{ titel() }}</span>
-  <span class="symbol">{{ aktiv() ? '●' : '▾' }}</span>
+  <span class="symbol" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M5 7h14M8 12h8M10.5 17h3" />
+    </svg>
+  </span>
 </button>
 
 @if (offen()) {
-  <div class="panel" [class.rechts]="rechts()">
-    <label class="feld">
-      Filter
-      <select [ngModel]="entwurfOperator()" (ngModelChange)="operatorGeaendert($event)">
+  <div class="panel" [style]="panelStil()">
+    <div class="feld">
+      <div class="feld-kopf">
+        <span class="feld-titel">Filter</span>
+        <button type="button" class="leeren" (click)="leeren()">Leeren</button>
+      </div>
+      <select
+        aria-label="Filter"
+        [ngModel]="entwurfOperator()"
+        (ngModelChange)="operatorGeaendert($event)"
+      >
         @for (operator of operatoren(); track operator.wert) {
           <option [value]="operator.wert">{{ operator.label }}</option>
         }
       </select>
-    </label>
+    </div>
 
     <input
       class="suchfeld"
@@ -44,17 +55,17 @@
       }
     </ul>
 
-    <label class="feld">
-      Abrufart
-      <select [ngModel]="entwurfAbrufart()" (ngModelChange)="abrufartGeaendert($event)">
+    <div class="feld">
+      <span class="feld-titel">Abrufart</span>
+      <select
+        aria-label="Abrufart"
+        [ngModel]="entwurfAbrufart()"
+        (ngModelChange)="abrufartGeaendert($event)"
+      >
         @for (art of abrufarten; track art.wert) {
           <option [value]="art.wert">{{ art.label }}</option>
         }
       </select>
-    </label>
-
-    <div class="aktionen">
-      <button type="button" (click)="leeren()">Leeren</button>
     </div>
   </div>
 }

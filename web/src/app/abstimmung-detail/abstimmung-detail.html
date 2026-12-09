@@ -1,135 +1,296 @@
-<a routerLink="/abstimmungen">Zurück zur Abstimmungsliste</a>
+<section class="seite">
+  <a class="zurueck" routerLink="/abstimmungen">
+    <span aria-hidden="true">←</span> Zurück zur Abstimmungsliste
+  </a>
 
-@if (laedt()) {
-  <p>Wird geladen ...</p>
-}
-
-@if (fehler(); as meldung) {
-  <p class="fehler">{{ meldung }}</p>
-}
-
-@if (abstimmung(); as a) {
-  <h1>{{ a.titel }}</h1>
-
-  <p>
-    {{ a.datum | date: 'dd.MM.yyyy' }}
-    @if (a.sitzungsnr !== null) {
-      &middot; Sitzung {{ a.sitzungsnr }}
-    }
-    &middot;
-    {{ a.angenommen === null ? 'Ergebnis unbekannt' : a.angenommen ? 'angenommen' : 'abgelehnt' }}
-  </p>
-
-  @if (a.themen.length > 0) {
-    <p>Themen: {{ a.themen.join(', ') }}</p>
+  @if (laedt()) {
+    <p class="laden">Abstimmung wird geladen ...</p>
   }
 
-  <p>
-    @if (a.quelleUrl) {
-      <a [href]="a.quelleUrl" target="_blank" rel="noopener">Quelle bei abgeordnetenwatch</a>
-    }
-    @if (a.vorgang; as vorgang) {
-      &middot;
-      <a [href]="vorgang.dipUrl" target="_blank" rel="noopener">
-        Vorgang in der DIP: {{ vorgang.titel }}
-      </a>
-    }
-  </p>
-
-  @if (a.erklaerung) {
-    <section class="erklaerung" [innerHTML]="a.erklaerung"></section>
+  @if (fehler(); as meldung) {
+    <div class="meldung meldung--fehler">
+      <strong>Abstimmung nicht erreichbar</strong>
+      <span>{{ meldung }}</span>
+    </div>
   }
 
-  <h2>Ergebnis je Fraktion</h2>
+  @if (abstimmung(); as a) {
+    <header class="detail-kopf">
+      <div class="detail-kopf-text">
+        <p class="ueberzeile-klein">
+          Abstimmung · {{ datumLang(a.datum) }}
+          @if (a.sitzungsnr !== null) {
+            · Sitzung {{ a.sitzungsnr }}
+          }
+        </p>
+        <h1>{{ a.titel }}</h1>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Fraktion</th>
-        <th>Ja</th>
-        <th>Nein</th>
-        <th>Enthaltung</th>
-        <th>Ungültig</th>
-        <th>Nicht abgegeben</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (ergebnis of a.ergebnisJeFraktion; track ergebnis.fraktion) {
-        <tr>
-          <td>{{ ergebnis.fraktion }}</td>
-          <td>{{ ergebnis.ja }}</td>
-          <td>{{ ergebnis.nein }}</td>
-          <td>{{ ergebnis.enthaltung }}</td>
-          <td>{{ ergebnis.ungueltig }}</td>
-          <td>{{ ergebnis.nichtAbgegeben }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+        <div class="meta-zeile">
+          <span class="badge badge--{{ ergebnisKlasse(a) }}">{{ ergebnisBeschriftung(a) }}</span>
+          @for (thema of a.themen; track thema) {
+            <span class="chip">{{ thema }}</span>
+          }
+        </div>
+      </div>
 
-  <h2>Stimmen der Abgeordneten</h2>
+      <div class="detail-ergebnis" [class]="'detail-ergebnis detail-ergebnis--' + ergebnisKlasse(a)">
+        <span>Ergebnis</span>
+        <strong>{{ ergebnisBeschriftung(a) }}</strong>
+        <small>{{ gesamtJa() }} Ja · {{ gesamtNein() }} Nein</small>
+      </div>
+    </header>
 
-  <label class="suche">
-    Suche:
-    <input
-      type="search"
-      placeholder="Name, Fraktion oder Stimme"
-      [ngModel]="suche()"
-      (ngModelChange)="suche.set($event)"
-    />
-  </label>
+    <div class="detail-raster">
+      <div class="detail-haupt">
+        <section class="panel">
+          <div class="panel-kopf">
+            <div>
+              <h2>Stimmenverteilung</h2>
+              <p class="panel-unter">{{ gesamt() }} Stimmen insgesamt</p>
+            </div>
+            <span class="chip">Wahlperiode {{ a.wahlperiode }}</span>
+          </div>
 
-  <p>{{ sichtbareStimmen().length }} von {{ a.stimmen.length }} Stimmen</p>
+          <div class="gesamtbalken" role="img" aria-label="Verteilung aller Stimmen">
+            @if (gesamtJa() > 0) {
+              <span
+                class="segment segment--ja"
+                [style.width.%]="anteil(gesamtJa(), gesamt())"
+                [title]="'Ja: ' + gesamtJa()"
+              ></span>
+            }
+            @if (gesamtNein() > 0) {
+              <span
+                class="segment segment--nein"
+                [style.width.%]="anteil(gesamtNein(), gesamt())"
+                [title]="'Nein: ' + gesamtNein()"
+              ></span>
+            }
+            @if (gesamtEnthaltung() > 0) {
+              <span
+                class="segment segment--enthaltung"
+                [style.width.%]="anteil(gesamtEnthaltung(), gesamt())"
+                [title]="'Enthaltung: ' + gesamtEnthaltung()"
+              ></span>
+            }
+            @if (gesamtNichtAbgegeben() > 0) {
+              <span
+                class="segment segment--nicht"
+                [style.width.%]="anteil(gesamtNichtAbgegeben(), gesamt())"
+                [title]="'Nicht abgegeben: ' + gesamtNichtAbgegeben()"
+              ></span>
+            }
+          </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>
-          <app-spalten-filter
-            titel="Nachname"
-            [werte]="nachnameWerte()"
-            [(kriterium)]="filterNachname"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Vorname"
-            [werte]="vornameWerte()"
-            [(kriterium)]="filterVorname"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Fraktion"
-            [werte]="fraktionWerte()"
-            [(kriterium)]="filterFraktion"
-          />
-        </th>
-        <th>
-          <app-spalten-filter
-            titel="Stimme"
-            [werte]="stimmeWerte()"
-            [rechts]="true"
-            [(kriterium)]="filterStimme"
-          />
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (stimme of sichtbareStimmen(); track stimme.personId) {
-        <tr>
-          <td>
-            <a [routerLink]="['/personen', stimme.personId]">{{ stimme.nachname }}</a>
-          </td>
-          <td>{{ stimme.vorname }}</td>
-          <td>{{ stimme.fraktion ?? 'fraktionslos' }}</td>
-          <td>{{ ergebnisText(stimme.ergebnis) }}</td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="4">Keine Stimmen gefunden.</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
+          <div class="ergebnis-zahlen">
+            <div class="ergebnis-zahl">
+              <span><i class="punkt punkt--ja"></i>Ja</span>
+              <strong>{{ gesamtJa() }}</strong>
+            </div>
+            <div class="ergebnis-zahl">
+              <span><i class="punkt punkt--nein"></i>Nein</span>
+              <strong>{{ gesamtNein() }}</strong>
+            </div>
+            <div class="ergebnis-zahl">
+              <span><i class="punkt punkt--enthaltung"></i>Enthaltung</span>
+              <strong>{{ gesamtEnthaltung() }}</strong>
+            </div>
+            <div class="ergebnis-zahl">
+              <span><i class="punkt punkt--nicht"></i>Nicht abgegeben</span>
+              <strong>{{ gesamtNichtAbgegeben() }}</strong>
+            </div>
+          </div>
+        </section>
+
+        @if (a.erklaerung) {
+          <section class="panel erklaerung-panel">
+            <div class="panel-kopf">
+              <h2>Worum geht es?</h2>
+            </div>
+            <div class="erklaerung" [innerHTML]="a.erklaerung"></div>
+          </section>
+        }
+
+        <section class="panel">
+          <div class="panel-kopf">
+            <div>
+              <h2>Stimmen der Abgeordneten</h2>
+              <p class="panel-unter">
+                {{ sichtbareStimmen().length }} von {{ a.stimmen.length }} Stimmen
+              </p>
+            </div>
+          </div>
+
+          <div class="stimmen-werkzeuge">
+            <input
+              class="suchfeld"
+              type="search"
+              placeholder="Name, Fraktion oder Stimme durchsuchen ..."
+              aria-label="Stimmen durchsuchen"
+              [ngModel]="suche()"
+              (ngModelChange)="suche.set($event)"
+            />
+            <button
+              class="knopf knopf--sekundaer knopf--klein"
+              type="button"
+              (click)="suche.set('')"
+            >
+              Zurücksetzen
+            </button>
+          </div>
+
+          <div class="tabelle-wrap tabelle-wrap--innen">
+            <table class="stimmen-tabelle">
+              <thead>
+                <tr>
+                  <th>
+                    <app-spalten-filter
+                      titel="Nachname"
+                      [werte]="nachnameWerte()"
+                      [(kriterium)]="filterNachname"
+                    />
+                  </th>
+                  <th>
+                    <app-spalten-filter
+                      titel="Vorname"
+                      [werte]="vornameWerte()"
+                      [(kriterium)]="filterVorname"
+                    />
+                  </th>
+                  <th>
+                    <app-spalten-filter
+                      titel="Fraktion"
+                      [werte]="fraktionWerte()"
+                      [(kriterium)]="filterFraktion"
+                    />
+                  </th>
+                  <th class="zahl">
+                    <app-spalten-filter
+                      titel="Stimme"
+                      [werte]="stimmeWerte()"
+                      [rechts]="true"
+                      [(kriterium)]="filterStimme"
+                    />
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (stimme of sichtbareStimmen(); track stimme.personId) {
+                  <tr>
+                    <td>
+                      <div class="person-zelle">
+                        <span class="avatar">{{ initialen(stimme.vorname, stimme.nachname) }}</span>
+                        <a [routerLink]="['/personen', stimme.personId]">{{ stimme.nachname }}</a>
+                      </div>
+                    </td>
+                    <td>{{ stimme.vorname }}</td>
+                    <td>
+                      <span
+                        class="fraktion-chip"
+                        [style.--chip-farbe]="parteifarbe(stimme.fraktion)"
+                      >
+                        {{ stimme.fraktion ?? 'Fraktionslos' }}
+                      </span>
+                    </td>
+                    <td class="zahl">
+                      <span class="badge badge--{{ stimmKlasse(stimme.ergebnis) }}">
+                        {{ stimmKurz(stimme.ergebnis) }}
+                      </span>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4">
+                      <div class="leer-text">Keine Stimmen für diese Auswahl gefunden.</div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="detail-neben">
+        <section class="panel">
+          <div class="panel-kopf">
+            <div>
+              <h2>Ergebnis je Fraktion</h2>
+              <p class="panel-unter">Größte Fraktion zuerst</p>
+            </div>
+          </div>
+
+          <div class="fraktionsliste">
+            @for (f of fraktionsbalken(); track f.fraktion) {
+              <div class="fraktionszeile">
+                <div class="fraktionszeile-kopf">
+                  <span class="fraktionsname">
+                    <i class="punkt" [style.background]="f.farbe"></i>
+                    {{ f.kurz }}
+                  </span>
+                  <span class="fraktionszahlen">
+                    <b>{{ f.gesamt }}</b> Stimmen
+                  </span>
+                </div>
+                <div class="balken">
+                  @for (segment of f.segmente; track segment.name) {
+                    <span
+                      [style.width.%]="segment.anteil"
+                      [style.background]="segment.farbe"
+                      [title]="segment.name + ': ' + segment.wert"
+                    ></span>
+                  }
+                </div>
+                <div class="fraktionsdetail">
+                  <span class="ja">{{ f.ja }} Ja</span>
+                  <span class="nein">{{ f.nein }} Nein</span>
+                  @if (f.enthaltung > 0) {
+                    <span>{{ f.enthaltung }} Enth.</span>
+                  }
+                  @if (f.nichtAbgegeben > 0) {
+                    <span>{{ f.nichtAbgegeben }} n. abg.</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-kopf">
+            <h2>Quellen und Vorgang</h2>
+          </div>
+
+          <ul class="quellenliste">
+            @if (a.quelleUrl) {
+              <li>
+                <span class="quellen-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M14 4h6v6M20 4l-9 9" />
+                    <path d="M18 14v5H5V6h5" />
+                  </svg>
+                </span>
+                <a [href]="a.quelleUrl" target="_blank" rel="noopener">
+                  Abstimmung bei abgeordnetenwatch
+                </a>
+              </li>
+            }
+            @if (a.vorgang; as vorgang) {
+              <li>
+                <span class="quellen-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M7 3h7l4 4v14H7z" />
+                    <path d="M14 3v5h5M10 12h5M10 16h5" />
+                  </svg>
+                </span>
+                <a [href]="vorgang.dipUrl" target="_blank" rel="noopener">
+                  Vorgang in der DIP: {{ vorgang.titel }}
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      </aside>
+    </div>
+  }
+</section>

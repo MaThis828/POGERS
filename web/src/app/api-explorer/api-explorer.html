@@ -1,45 +1,84 @@
-<h1>API-Endpunkte</h1>
+<section class="seite">
+  <div class="seitenkopf">
+    <div>
+      <p class="ueberzeile-klein">Open Data</p>
+      <h1>API-Endpunkte</h1>
+      <p>
+        Alle Daten sind frei zugänglich. Wähle einen Endpunkt, um die JSON-Antwort direkt hier
+        anzuzeigen.
+      </p>
+    </div>
+    <a class="knopf knopf--sekundaer" routerLink="/status">Datenstand</a>
+  </div>
 
-<p>
-  Die Antworten werden hier eingebettet angezeigt. Die Navigation bleibt dabei sichtbar, statt auf
-  eine reine JSON-Seite zu wechseln.
-</p>
-
-<ul class="endpunkte">
-  @for (endpunkt of endpunkte; track endpunkt.pfad) {
-    <li>
-      <div>
-        <strong>{{ endpunkt.name }}</strong>
-        <code>{{ endpunkt.pfad }}</code>
-        <p>{{ endpunkt.beschreibung }}</p>
+  <div class="api-raster">
+    <section class="panel endpunkt-panel">
+      <div class="panel-kopf">
+        <div>
+          <h2>Endpunkte</h2>
+          <p class="panel-unter">Nur lesend · Basis: <code>/api</code></p>
+        </div>
       </div>
-      <button type="button" (click)="zeige(endpunkt)">Anzeigen</button>
-    </li>
-  }
-</ul>
 
-@if (gewaehlt(); as endpunkt) {
-  <section class="antwort">
-    <h2>{{ endpunkt.name }}</h2>
+      <ul class="endpunkte">
+        @for (endpunkt of endpunkte; track endpunkt.pfad) {
+          <li>
+            <div>
+              <strong>{{ endpunkt.name }}</strong>
+              <code>{{ endpunkt.pfad }}</code>
+              <p>{{ endpunkt.beschreibung }}</p>
+            </div>
+            <button class="knopf knopf--sekundaer knopf--klein" type="button" (click)="zeige(endpunkt)">
+              Anzeigen
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
 
-    @if (endpunkt.idNoetig) {
-      <label>
-        ID:
-        <input type="number" min="1" [(ngModel)]="id" />
-      </label>
-      <button type="button" (click)="lade()">Laden</button>
-    }
+    <section class="panel antwort">
+      @if (gewaehlt(); as endpunkt) {
+        <div class="panel-kopf">
+          <div>
+            <h2>{{ endpunkt.name }}</h2>
+            <p class="panel-unter"><code>{{ endpunkt.pfad }}</code></p>
+          </div>
+        </div>
 
-    @if (laedt()) {
-      <p>Wird geladen ...</p>
-    }
+        @if (endpunkt.idNoetig) {
+          <div class="id-zeile">
+            <label>
+              ID
+              <input class="suchfeld" type="number" min="1" [(ngModel)]="id" />
+            </label>
+            <button class="knopf knopf--primar knopf--klein" type="button" (click)="lade()">
+              Laden
+            </button>
+          </div>
+        }
 
-    @if (fehler(); as meldung) {
-      <p class="fehler">{{ meldung }}</p>
-    }
+        @if (laedt()) {
+          <p class="laden">Antwort wird geladen ...</p>
+        }
 
-    @if (json(); as inhalt) {
-      <pre class="json">{{ inhalt }}</pre>
-    }
-  </section>
-}
+        @if (fehler(); as meldung) {
+          <div class="meldung meldung--fehler fehler">{{ meldung }}</div>
+        }
+
+        @if (json(); as inhalt) {
+          <pre class="json">{{ inhalt }}</pre>
+        }
+      } @else {
+        <div class="antwort-leer">
+          <span class="antwort-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="m8 6-5 6 5 6M16 6l5 6-5 6M14 4l-4 16" />
+            </svg>
+          </span>
+          <h2>Antwort ansehen</h2>
+          <p>Wähle links einen Endpunkt. Die Antwort erscheint hier als formatiertes JSON.</p>
+        </div>
+      }
+    </section>
+  </div>
+</section>
