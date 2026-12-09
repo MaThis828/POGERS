@@ -55,7 +55,7 @@ describe('AbstimmungListe', () => {
     fixture.componentInstance.filterTitel.set({
       operator: 'enthaelt',
       wert: 'haushalt',
-      abrufart: 'alle',
+      abrufart: 'haeufigste',
     });
 
     expect(fixture.componentInstance.sichtbareAbstimmungen()).toEqual([abstimmung]);
@@ -69,7 +69,7 @@ describe('AbstimmungListe', () => {
     fixture.componentInstance.filterAngenommen.set({
       operator: 'gleich',
       wert: 'nein',
-      abrufart: 'alle',
+      abrufart: 'haeufigste',
     });
 
     expect(fixture.componentInstance.sichtbareAbstimmungen()).toEqual([]);

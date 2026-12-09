@@ -16,7 +16,7 @@ export type FilterOperator =
   | 'vor'
   | 'nach';
 
-export type Abrufart = 'alle' | 'haeufigste' | 'anomalien';
+export type Abrufart = 'haeufigste' | 'seltenste';
 
 /** Ein gesetzter Filter einer Tabellenspalte. */
 export interface FilterKriterium {
@@ -61,9 +61,8 @@ export const OPERATOREN: Record<FilterTyp, OperatorOption[]> = {
 };
 
 export const ABRUFARTEN: AbrufartOption[] = [
-  { wert: 'alle', label: 'Alle Werte' },
   { wert: 'haeufigste', label: 'Häufigste Werte' },
-  { wert: 'anomalien', label: 'Anomalien' },
+  { wert: 'seltenste', label: 'Seltenste Werte' },
 ];
 
 /** Vergleicht Text ohne Beachtung der Gross-/Kleinschreibung. Ein leerer Filter passt immer. */

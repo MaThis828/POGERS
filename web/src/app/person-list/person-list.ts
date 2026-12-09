@@ -61,7 +61,7 @@ export class PersonList implements OnInit {
     // Link aus der Fraktionsliste kann die Auswahl vorgeben
     const fraktion = this.route.snapshot.queryParamMap.get('fraktion');
     if (fraktion) {
-      this.filterFraktion.set({ operator: 'gleich', wert: fraktion, abrufart: 'alle' });
+      this.filterFraktion.set({ operator: 'gleich', wert: fraktion, abrufart: 'haeufigste' });
     }
 
     this.laedt.set(true);

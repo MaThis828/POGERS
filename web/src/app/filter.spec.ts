@@ -1,7 +1,7 @@
 import { FilterKriterium, datumDeutsch, passtKriterium } from './filter';
 
 function kriterium(operator: FilterKriterium['operator'], wert: string): FilterKriterium {
-  return { operator, wert, abrufart: 'alle' };
+  return { operator, wert, abrufart: 'haeufigste' };
 }
 
 describe('passtKriterium', () => {

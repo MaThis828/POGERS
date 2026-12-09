@@ -49,7 +49,7 @@ describe('PersonList', () => {
     fixture.componentInstance.filterFraktion.set({
       operator: 'gleich',
       wert: 'SPD',
-      abrufart: 'alle',
+      abrufart: 'haeufigste',
     });
 
     expect(fixture.componentInstance.sichtbarePersonen()).toEqual([scholz]);
@@ -62,7 +62,7 @@ describe('PersonList', () => {
     fixture.componentInstance.filterNachname.set({
       operator: 'enthaelt',
       wert: 'sch',
-      abrufart: 'alle',
+      abrufart: 'haeufigste',
     });
 
     expect(fixture.componentInstance.sichtbarePersonen()).toEqual([scholz]);

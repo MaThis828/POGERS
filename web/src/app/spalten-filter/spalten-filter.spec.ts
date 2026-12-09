@@ -16,15 +16,19 @@ describe('SpaltenFilter', () => {
     expect(vorschlaege[0].anzahl).toBe(3);
   });
 
-  it('zeigt bei Anomalien nur seltene Werte', () => {
+  it('zeigt die seltensten Werte zuerst', () => {
     const fixture = TestBed.createComponent(SpaltenFilter);
     fixture.componentRef.setInput('titel', 'Fraktion');
     fixture.componentRef.setInput('werte', ['SPD', 'SPD', 'AfD', 'Linke']);
     fixture.detectChanges();
 
-    fixture.componentInstance.entwurfAbrufart.set('anomalien');
+    fixture.componentInstance.entwurfAbrufart.set('seltenste');
 
-    expect(fixture.componentInstance.vorschlaege().map((v) => v.wert)).toEqual(['AfD', 'Linke']);
+    expect(fixture.componentInstance.vorschlaege().map((v) => v.wert)).toEqual([
+      'AfD',
+      'Linke',
+      'SPD',
+    ]);
   });
 
   it('setzt ein Kriterium und leert es wieder', () => {
@@ -39,7 +43,7 @@ describe('SpaltenFilter', () => {
     expect(fixture.componentInstance.kriterium()).toEqual({
       operator: 'gleich',
       wert: 'Scholz',
-      abrufart: 'alle',
+      abrufart: 'haeufigste',
     });
 
     fixture.componentInstance.leeren();
@@ -69,9 +73,25 @@ describe('SpaltenFilter', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Abrufart');
     expect(text).toContain('Häufigste Werte');
+    expect(text).toContain('Seltenste Werte');
+    expect(text).not.toContain('Alle Werte');
     expect(text).toContain('Leeren');
     expect(text).not.toContain('Anwenden');
     expect(text).not.toContain('Schliessen');
+  });
+
+  it('findet gesuchte Werte auch ausserhalb der haeufigsten', () => {
+    const fixture = TestBed.createComponent(SpaltenFilter);
+    fixture.componentRef.setInput('titel', 'Wert');
+    fixture.componentRef.setInput(
+      'werte',
+      Array.from({ length: 25 }, (_, i) => `Wert ${i}`),
+    );
+    fixture.detectChanges();
+
+    fixture.componentInstance.entwurfWert.set('Wert 24');
+
+    expect(fixture.componentInstance.vorschlaege().map((v) => v.wert)).toEqual(['Wert 24']);
   });
 
   it('wendet Eingaben nach kurzer Pause automatisch an, ohne das Panel zu schliessen', () => {
@@ -92,7 +112,7 @@ describe('SpaltenFilter', () => {
       expect(fixture.componentInstance.kriterium()).toEqual({
         operator: 'enthaelt',
         wert: 'Scholz',
-        abrufart: 'alle',
+        abrufart: 'haeufigste',
       });
       expect(fixture.componentInstance.offen()).toBe(true);
     } finally {

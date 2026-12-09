@@ -45,7 +45,7 @@ export class SpaltenFilter implements OnDestroy {
   readonly offen = signal(false);
   readonly entwurfWert = signal('');
   readonly entwurfOperator = signal<FilterOperator>('enthaelt');
-  readonly entwurfAbrufart = signal<Abrufart>('alle');
+  readonly entwurfAbrufart = signal<Abrufart>('haeufigste');
 
   readonly operatoren = computed(() => OPERATOREN[this.typ()]);
   readonly abrufarten = ABRUFARTEN;
@@ -61,25 +61,18 @@ export class SpaltenFilter implements OnDestroy {
       zaehler.set(wert, (zaehler.get(wert) ?? 0) + 1);
     }
 
-    let eintraege = [...zaehler.entries()].map(([wert, anzahl]) => ({ wert, anzahl }));
+    const eintraege = [...zaehler.entries()]
+      .map(([wert, anzahl]) => ({ wert, anzahl }))
+      .filter((e) => enthaelt(e.wert, this.entwurfWert()));
 
-    switch (this.entwurfAbrufart()) {
-      case 'haeufigste':
-        eintraege = eintraege
-          .sort((a, b) => b.anzahl - a.anzahl || a.wert.localeCompare(b.wert, 'de'))
-          .slice(0, 20);
-        break;
-      case 'anomalien':
-        eintraege = eintraege
-          .filter((e) => e.anzahl === 1)
-          .sort((a, b) => a.wert.localeCompare(b.wert, 'de'))
-          .slice(0, 20);
-        break;
-      default:
-        eintraege = eintraege.sort((a, b) => a.wert.localeCompare(b.wert, 'de', { numeric: true }));
-    }
+    const richtung = this.entwurfAbrufart() === 'haeufigste' ? -1 : 1;
 
-    return eintraege.filter((e) => enthaelt(e.wert, this.entwurfWert())).slice(0, 50);
+    return eintraege
+      .sort(
+        (a, b) =>
+          richtung * (a.anzahl - b.anzahl) || a.wert.localeCompare(b.wert, 'de', { numeric: true }),
+      )
+      .slice(0, 20);
   });
 
   @HostListener('document:click', ['$event'])
@@ -102,7 +95,7 @@ export class SpaltenFilter implements OnDestroy {
     const kriterium = this.kriterium();
     this.entwurfWert.set(kriterium?.wert ?? '');
     this.entwurfOperator.set(kriterium?.operator ?? this.operatoren()[0].wert);
-    this.entwurfAbrufart.set(kriterium?.abrufart ?? 'alle');
+    this.entwurfAbrufart.set(kriterium?.abrufart ?? 'haeufigste');
     this.offen.set(true);
   }
 
@@ -133,7 +126,7 @@ export class SpaltenFilter implements OnDestroy {
   leeren(): void {
     this.timerLoeschen();
     this.entwurfWert.set('');
-    this.entwurfAbrufart.set('alle');
+    this.entwurfAbrufart.set('haeufigste');
     this.entwurfOperator.set(this.operatoren()[0].wert);
     this.kriterium.set(null);
   }

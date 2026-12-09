@@ -60,7 +60,7 @@ describe('AbstimmungDetailSeite', () => {
     fixture.componentInstance.filterFraktion.set({
       operator: 'gleich',
       wert: 'AfD',
-      abrufart: 'alle',
+      abrufart: 'haeufigste',
     });
     fixture.detectChanges();
     const zeilen = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
