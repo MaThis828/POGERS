@@ -1,0 +1,135 @@
+<a routerLink="/abstimmungen">Zurueck zur Abstimmungsliste</a>
+
+@if (laedt()) {
+  <p>Wird geladen ...</p>
+}
+
+@if (fehler(); as meldung) {
+  <p class="fehler">{{ meldung }}</p>
+}
+
+@if (abstimmung(); as a) {
+  <h1>{{ a.titel }}</h1>
+
+  <p>
+    {{ a.datum | date: 'dd.MM.yyyy' }}
+    @if (a.sitzungsnr !== null) {
+      &middot; Sitzung {{ a.sitzungsnr }}
+    }
+    &middot;
+    {{ a.angenommen === null ? 'Ergebnis unbekannt' : a.angenommen ? 'angenommen' : 'abgelehnt' }}
+  </p>
+
+  @if (a.themen.length > 0) {
+    <p>Themen: {{ a.themen.join(', ') }}</p>
+  }
+
+  <p>
+    @if (a.quelleUrl) {
+      <a [href]="a.quelleUrl" target="_blank" rel="noopener">Quelle bei abgeordnetenwatch</a>
+    }
+    @if (a.vorgang; as vorgang) {
+      &middot;
+      <a [href]="vorgang.dipUrl" target="_blank" rel="noopener">
+        Vorgang in der DIP: {{ vorgang.titel }}
+      </a>
+    }
+  </p>
+
+  @if (a.erklaerung) {
+    <section class="erklaerung" [innerHTML]="a.erklaerung"></section>
+  }
+
+  <h2>Ergebnis je Fraktion</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Fraktion</th>
+        <th>Ja</th>
+        <th>Nein</th>
+        <th>Enthaltung</th>
+        <th>Ungueltig</th>
+        <th>Nicht abgegeben</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (ergebnis of a.ergebnisJeFraktion; track ergebnis.fraktion) {
+        <tr>
+          <td>{{ ergebnis.fraktion }}</td>
+          <td>{{ ergebnis.ja }}</td>
+          <td>{{ ergebnis.nein }}</td>
+          <td>{{ ergebnis.enthaltung }}</td>
+          <td>{{ ergebnis.ungueltig }}</td>
+          <td>{{ ergebnis.nichtAbgegeben }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <h2>Stimmen der Abgeordneten</h2>
+
+  <label class="suche">
+    Suche:
+    <input
+      type="search"
+      placeholder="Name, Fraktion oder Stimme"
+      [ngModel]="suche()"
+      (ngModelChange)="suche.set($event)"
+    />
+  </label>
+
+  <p>{{ sichtbareStimmen().length }} von {{ a.stimmen.length }} Stimmen</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>
+          <app-spalten-filter
+            titel="Nachname"
+            [werte]="nachnameWerte()"
+            [(kriterium)]="filterNachname"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Vorname"
+            [werte]="vornameWerte()"
+            [(kriterium)]="filterVorname"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Fraktion"
+            [werte]="fraktionWerte()"
+            [(kriterium)]="filterFraktion"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Stimme"
+            [werte]="stimmeWerte()"
+            [rechts]="true"
+            [(kriterium)]="filterStimme"
+          />
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (stimme of sichtbareStimmen(); track stimme.personId) {
+        <tr>
+          <td>
+            <a [routerLink]="['/personen', stimme.personId]">{{ stimme.nachname }}</a>
+          </td>
+          <td>{{ stimme.vorname }}</td>
+          <td>{{ stimme.fraktion ?? 'fraktionslos' }}</td>
+          <td>{{ stimme.ergebnis }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4">Keine Stimmen gefunden.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

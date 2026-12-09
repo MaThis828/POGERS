@@ -1,0 +1,95 @@
+<h1>Namentliche Abstimmungen der {{ wahlperiode }}. Wahlperiode</h1>
+
+@if (laedt()) {
+  <p>Wird geladen ...</p>
+}
+
+@if (fehler(); as meldung) {
+  <p class="fehler">{{ meldung }}</p>
+}
+
+@if (!laedt() && !fehler()) {
+  <label class="suche">
+    Suche:
+    <input
+      type="search"
+      placeholder="Titel, Thema oder Datum"
+      [ngModel]="suche()"
+      (ngModelChange)="suche.set($event)"
+    />
+  </label>
+
+  <p>{{ sichtbareAbstimmungen().length }} von {{ abstimmungen().length }} Abstimmungen</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>
+          <app-spalten-filter
+            titel="Datum"
+            typ="datum"
+            [werte]="datumWerte()"
+            [(kriterium)]="filterDatum"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Sitzung"
+            typ="zahl"
+            [werte]="sitzungWerte()"
+            [(kriterium)]="filterSitzung"
+          />
+        </th>
+        <th>
+          <app-spalten-filter titel="Titel" [werte]="titelWerte()" [(kriterium)]="filterTitel" />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Angenommen"
+            [werte]="angenommenWerte()"
+            [(kriterium)]="filterAngenommen"
+          />
+        </th>
+        <th>
+          <app-spalten-filter titel="Ja" typ="zahl" [werte]="jaWerte()" [(kriterium)]="filterJa" />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Nein"
+            typ="zahl"
+            [werte]="neinWerte()"
+            [(kriterium)]="filterNein"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Enthaltung"
+            typ="zahl"
+            [werte]="enthaltungWerte()"
+            [rechts]="true"
+            [(kriterium)]="filterEnthaltung"
+          />
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (abstimmung of sichtbareAbstimmungen(); track abstimmung.id) {
+        <tr>
+          <td>{{ abstimmung.datum | date: 'dd.MM.yyyy' }}</td>
+          <td>{{ abstimmung.sitzungsnr ?? '-' }}</td>
+          <td>
+            <a [routerLink]="['/abstimmungen', abstimmung.id]">{{ abstimmung.titel }}</a>
+          </td>
+          <td>{{ angenommenText(abstimmung) }}</td>
+          <td>{{ abstimmung.ja }}</td>
+          <td>{{ abstimmung.nein }}</td>
+          <td>{{ abstimmung.enthaltung }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7">Keine Abstimmungen gefunden.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
