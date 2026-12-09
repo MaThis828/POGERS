@@ -8,7 +8,7 @@ import { PersonList } from './person-list/person-list';
 import { PersonDetailSeite } from './person-detail/person-detail';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'personen' },
+  { path: '', pathMatch: 'full', redirectTo: 'abstimmungen' },
   { path: 'personen', component: PersonList },
   { path: 'personen/:id', component: PersonDetailSeite },
   { path: 'abstimmungen', component: AbstimmungListe },
@@ -16,5 +16,5 @@ export const routes: Routes = [
   { path: 'fraktionen', component: FraktionListe },
   { path: 'status', component: DatenstandSeite },
   { path: 'api', component: ApiExplorer },
-  { path: '**', redirectTo: 'personen' },
+  { path: '**', redirectTo: 'abstimmungen' },
 ];

@@ -18,6 +18,6 @@ describe('App', () => {
       (a) => a.textContent?.trim(),
     );
 
-    expect(links).toEqual(['Personen', 'Abstimmungen', 'Fraktionen', 'Status', 'API']);
+    expect(links).toEqual(['Abstimmungen', 'Fraktionen', 'Personen', 'Status', 'API']);
   });
 });
