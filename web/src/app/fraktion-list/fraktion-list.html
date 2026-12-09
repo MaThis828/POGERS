@@ -1,0 +1,75 @@
+<h1>Fraktionen der {{ wahlperiode }}. Wahlperiode</h1>
+
+@if (laedt()) {
+  <p>Wird geladen ...</p>
+}
+
+@if (fehler(); as meldung) {
+  <p class="fehler">{{ meldung }}</p>
+}
+
+@if (!laedt() && !fehler()) {
+  <label class="suche">
+    Suche:
+    <input
+      type="search"
+      placeholder="Fraktion oder Kurzform"
+      [ngModel]="suche()"
+      (ngModelChange)="suche.set($event)"
+    />
+  </label>
+
+  <p>{{ sichtbareFraktionen().length }} von {{ fraktionen().length }} Fraktionen</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>
+          <app-spalten-filter titel="Fraktion" [werte]="nameWerte()" [(kriterium)]="filterName" />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Kurzform"
+            [werte]="kurzformWerte()"
+            [(kriterium)]="filterKurzform"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Mitglieder"
+            typ="zahl"
+            [werte]="mitgliederWerte()"
+            [(kriterium)]="filterMitglieder"
+          />
+        </th>
+        <th>
+          <app-spalten-filter
+            titel="Sitze"
+            typ="zahl"
+            [werte]="sitzeWerte()"
+            [rechts]="true"
+            [(kriterium)]="filterSitze"
+          />
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (fraktion of sichtbareFraktionen(); track fraktion.kurzform) {
+        <tr>
+          <td>
+            <a [routerLink]="['/personen']" [queryParams]="{ fraktion: fraktion.name }">
+              {{ fraktion.name }}
+            </a>
+          </td>
+          <td>{{ fraktion.kurzform }}</td>
+          <td>{{ fraktion.mitglieder }}</td>
+          <td>{{ fraktion.sitze }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4">Keine Fraktionen gefunden.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
