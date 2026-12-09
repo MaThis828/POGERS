@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { initialen, parteifarbe } from '../darstellung';
+import { parteifarbe } from '../darstellung';
 import { FilterKriterium, enthaelt, passtKriterium, spaltenwerte } from '../filter';
 import { Person } from '../person';
 import { PersonService } from '../person.service';
@@ -81,9 +81,5 @@ export class PersonList implements OnInit {
 
   farbe(fraktion: string | null): string {
     return parteifarbe(fraktion);
-  }
-
-  initialen(person: Person): string {
-    return initialen(person.vorname, person.nachname);
   }
 }
