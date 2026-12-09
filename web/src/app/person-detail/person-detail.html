@@ -1,0 +1,130 @@
+<a routerLink="/personen">Zurueck zur Personenliste</a>
+
+@if (laedt()) {
+  <p>Wird geladen ...</p>
+}
+
+@if (fehler(); as meldung) {
+  <p class="fehler">{{ meldung }}</p>
+}
+
+@if (person(); as p) {
+  <h1>
+    @if (p.titel) {
+      {{ p.titel }}
+    }
+    {{ p.vorname }} {{ p.nachname }}
+  </h1>
+
+  <p>Fraktion: {{ p.fraktion ?? 'fraktionslos' }}</p>
+
+  <dl class="kennzahlen">
+    <div>
+      <dt>Abstimmungen</dt>
+      <dd>{{ p.abstimmungen }}</dd>
+    </div>
+    <div>
+      <dt>Teilgenommen</dt>
+      <dd>{{ p.teilgenommen }}</dd>
+    </div>
+    <div>
+      <dt>Anwesenheit</dt>
+      <dd>{{ p.anwesenheitProzent !== null ? p.anwesenheitProzent + ' %' : '-' }}</dd>
+    </div>
+    <div>
+      <dt>Abweichungen</dt>
+      <dd>{{ p.abweichungen }}</dd>
+    </div>
+    <div>
+      <dt>Ja</dt>
+      <dd>{{ p.ja }}</dd>
+    </div>
+    <div>
+      <dt>Nein</dt>
+      <dd>{{ p.nein }}</dd>
+    </div>
+    <div>
+      <dt>Enthaltung</dt>
+      <dd>{{ p.enthaltung }}</dd>
+    </div>
+  </dl>
+
+  <h2>Abstimmungsverhalten</h2>
+
+  <label class="suche">
+    Suche:
+    <input
+      type="search"
+      placeholder="Titel, Datum oder Stimme"
+      [ngModel]="suche()"
+      (ngModelChange)="suche.set($event)"
+    />
+  </label>
+
+  <p>{{ sichtbareStimmen().length }} von {{ stimmen().length }} Abstimmungen</p>
+
+  @if (stimmen().length === 0) {
+    <p>Keine Abstimmungen gefunden.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>
+            <app-spalten-filter
+              titel="Datum"
+              typ="datum"
+              [werte]="datumWerte()"
+              [(kriterium)]="filterDatum"
+            />
+          </th>
+          <th>
+            <app-spalten-filter
+              titel="Abstimmung"
+              [werte]="titelWerte()"
+              [(kriterium)]="filterTitel"
+            />
+          </th>
+          <th>
+            <app-spalten-filter
+              titel="Stimme"
+              [werte]="stimmeWerte()"
+              [(kriterium)]="filterStimme"
+            />
+          </th>
+          <th>
+            <app-spalten-filter
+              titel="Mehrheit der Fraktion"
+              [werte]="mehrheitWerte()"
+              [(kriterium)]="filterMehrheit"
+            />
+          </th>
+          <th>
+            <app-spalten-filter
+              titel="Abweichend"
+              [werte]="abweichendWerte()"
+              [rechts]="true"
+              [(kriterium)]="filterAbweichend"
+            />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (stimme of sichtbareStimmen(); track stimme.abstimmungId) {
+          <tr>
+            <td>{{ stimme.datum | date: 'dd.MM.yyyy' }}</td>
+            <td>
+              <a [routerLink]="['/abstimmungen', stimme.abstimmungId]">{{ stimme.titel }}</a>
+            </td>
+            <td>{{ stimme.ergebnis }}</td>
+            <td>{{ stimme.fraktionsmehrheit ?? '-' }}</td>
+            <td>{{ stimme.abweichend ? 'ja' : 'nein' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5">Keine Abstimmungen gefunden.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

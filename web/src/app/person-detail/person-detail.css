@@ -1,0 +1,24 @@
+.kennzahlen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+.kennzahlen div {
+  min-width: 7rem;
+}
+
+.kennzahlen dt {
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.kennzahlen dd {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.fehler {
+  color: #a00;
+}

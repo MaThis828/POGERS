@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { PersonList } from './person-list';
 
 describe('PersonList', () => {
@@ -13,7 +14,7 @@ describe('PersonList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PersonList],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PersonList);
@@ -25,7 +26,7 @@ describe('PersonList', () => {
   it('fragt die Personen der 21. Wahlperiode an', () => {
     fixture.detectChanges();
 
-    const anfrage = httpMock.expectOne(r => r.url === '/api/personen');
+    const anfrage = httpMock.expectOne((r) => r.url === '/api/personen');
     expect(anfrage.request.params.get('wahlperiode')).toBe('21');
     anfrage.flush([scholz]);
 
@@ -34,23 +35,51 @@ describe('PersonList', () => {
 
   it('leitet die Fraktionen sortiert aus den Daten ab', () => {
     fixture.detectChanges();
-    httpMock.expectOne(r => r.url === '/api/personen').flush([scholz, merz, { ...scholz, id: 3 }]);
+    httpMock
+      .expectOne((r) => r.url === '/api/personen')
+      .flush([scholz, merz, { ...scholz, id: 3 }]);
 
     expect(fixture.componentInstance.fraktionen()).toEqual(['CDU/CSU', 'SPD']);
   });
 
   it('filtert nach der gewaehlten Fraktion', () => {
     fixture.detectChanges();
-    httpMock.expectOne(r => r.url === '/api/personen').flush([scholz, merz]);
+    httpMock.expectOne((r) => r.url === '/api/personen').flush([scholz, merz]);
 
-    fixture.componentInstance.gewaehlteFraktion.set('SPD');
+    fixture.componentInstance.filterFraktion.set({
+      operator: 'gleich',
+      wert: 'SPD',
+      abrufart: 'alle',
+    });
 
     expect(fixture.componentInstance.sichtbarePersonen()).toEqual([scholz]);
   });
 
+  it('filtert spaltenbezogen nach Nachname', () => {
+    fixture.detectChanges();
+    httpMock.expectOne((r) => r.url === '/api/personen').flush([scholz, merz]);
+
+    fixture.componentInstance.filterNachname.set({
+      operator: 'enthaelt',
+      wert: 'sch',
+      abrufart: 'alle',
+    });
+
+    expect(fixture.componentInstance.sichtbarePersonen()).toEqual([scholz]);
+  });
+
+  it('durchsucht alle Spalten', () => {
+    fixture.detectChanges();
+    httpMock.expectOne((r) => r.url === '/api/personen').flush([scholz, merz]);
+
+    fixture.componentInstance.suche.set('cdu');
+
+    expect(fixture.componentInstance.sichtbarePersonen()).toEqual([merz]);
+  });
+
   it('zeigt eine Meldung, wenn die Api nicht erreichbar ist', () => {
     fixture.detectChanges();
-    httpMock.expectOne(r => r.url === '/api/personen').error(new ProgressEvent('error'));
+    httpMock.expectOne((r) => r.url === '/api/personen').error(new ProgressEvent('error'));
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).querySelector('.fehler')?.textContent;
