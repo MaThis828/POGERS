@@ -86,7 +86,7 @@ export class ApiExplorer {
     if (endpunkt.idNoetig) {
       const id = this.id().trim();
       if (!/^\d+$/.test(id)) {
-        this.fehler.set('Bitte eine numerische Id eingeben.');
+        this.fehler.set('Bitte eine numerische ID eingeben.');
         this.json.set(null);
         return;
       }
@@ -104,7 +104,7 @@ export class ApiExplorer {
       },
       error: (fehler: HttpErrorResponse) => {
         this.fehler.set(
-          `Die Api antwortete mit ${fehler.status} ${fehler.statusText}. Laeuft sie auf Port 5080?`,
+          `Die API antwortete mit ${fehler.status} ${fehler.statusText}. Läuft sie auf Port 5080?`,
         );
         this.laedt.set(false);
       },

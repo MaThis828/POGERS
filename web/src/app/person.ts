@@ -26,6 +26,19 @@ export interface PersonDetail {
 /** Entspricht VoteResult im Backend, wird als String serialisiert. */
 export type VoteResult = 'Ja' | 'Nein' | 'Enthaltung' | 'Ungueltig' | 'NichtAbgegeben';
 
+const ERGEBNIS_TEXTE: Record<VoteResult, string> = {
+  Ja: 'Ja',
+  Nein: 'Nein',
+  Enthaltung: 'Enthaltung',
+  Ungueltig: 'Ungültig',
+  NichtAbgegeben: 'Nicht abgegeben',
+};
+
+/** Formatiert ein Ergebnis für die Anzeige; der API-Wert bleibt unverändert. */
+export function ergebnisText(ergebnis: VoteResult | null | undefined): string {
+  return ergebnis ? ERGEBNIS_TEXTE[ergebnis] : '';
+}
+
 /** Entspricht PersonStimmeItem im Backend. */
 export interface PersonStimme {
   abstimmungId: number;

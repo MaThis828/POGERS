@@ -1,4 +1,4 @@
-<a routerLink="/personen">Zurueck zur Personenliste</a>
+<a routerLink="/personen">Zurück zur Personenliste</a>
 
 @if (laedt()) {
   <p>Wird geladen ...</p>
@@ -115,8 +115,8 @@
             <td>
               <a [routerLink]="['/abstimmungen', stimme.abstimmungId]">{{ stimme.titel }}</a>
             </td>
-            <td>{{ stimme.ergebnis }}</td>
-            <td>{{ stimme.fraktionsmehrheit ?? '-' }}</td>
+            <td>{{ ergebnisText(stimme.ergebnis) }}</td>
+            <td>{{ ergebnisText(stimme.fraktionsmehrheit) || '-' }}</td>
             <td>{{ stimme.abweichend ? 'ja' : 'nein' }}</td>
           </tr>
         } @empty {

@@ -56,7 +56,7 @@ export class FraktionListe implements OnInit {
       },
       error: () => {
         this.fehler.set(
-          'Die Fraktionen konnten nicht geladen werden. Laeuft die Api auf Port 5080?',
+          'Die Fraktionen konnten nicht geladen werden. Läuft die API auf Port 5080?',
         );
         this.laedt.set(false);
       },

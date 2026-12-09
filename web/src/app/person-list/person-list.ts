@@ -72,7 +72,7 @@ export class PersonList implements OnInit {
         this.laedt.set(false);
       },
       error: () => {
-        this.fehler.set('Die Personen konnten nicht geladen werden. Laeuft die Api auf Port 5080?');
+        this.fehler.set('Die Personen konnten nicht geladen werden. Läuft die API auf Port 5080?');
         this.laedt.set(false);
       },
     });

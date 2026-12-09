@@ -18,7 +18,7 @@ describe('ApiExplorer', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('bettet die Json-Antwort in die Seite ein', () => {
+  it('bettet die JSON-Antwort in die Seite ein', () => {
     const fixture = TestBed.createComponent(ApiExplorer);
     fixture.detectChanges();
 

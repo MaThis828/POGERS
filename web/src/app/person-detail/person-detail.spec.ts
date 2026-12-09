@@ -67,7 +67,7 @@ describe('PersonDetailSeite', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('.fehler')?.textContent).toContain(
-      'Ungueltige Personen-Id',
+      'Ungültige Personen-ID',
     );
   });
 });

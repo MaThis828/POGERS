@@ -37,23 +37,23 @@ export interface AbrufartOption {
 
 export const OPERATOREN: Record<FilterTyp, OperatorOption[]> = {
   text: [
-    { wert: 'enthaelt', label: 'Enthaelt' },
+    { wert: 'enthaelt', label: 'Enthält' },
     { wert: 'gleich', label: 'Ist gleich' },
     { wert: 'ungleich', label: 'Ist ungleich' },
     { wert: 'beginnt', label: 'Beginnt mit' },
     { wert: 'endet', label: 'Endet mit' },
   ],
   zahl: [
-    { wert: 'enthaelt', label: 'Enthaelt' },
+    { wert: 'enthaelt', label: 'Enthält' },
     { wert: 'gleich', label: 'Ist gleich' },
     { wert: 'ungleich', label: 'Ist ungleich' },
-    { wert: 'groesser', label: 'Groesser als' },
+    { wert: 'groesser', label: 'Größer als' },
     { wert: 'kleiner', label: 'Kleiner als' },
     { wert: 'groesserGleich', label: 'Mindestens' },
-    { wert: 'kleinerGleich', label: 'Hoechstens' },
+    { wert: 'kleinerGleich', label: 'Höchstens' },
   ],
   datum: [
-    { wert: 'enthaelt', label: 'Enthaelt' },
+    { wert: 'enthaelt', label: 'Enthält' },
     { wert: 'am', label: 'Am' },
     { wert: 'vor', label: 'Vor' },
     { wert: 'nach', label: 'Nach' },
@@ -62,7 +62,7 @@ export const OPERATOREN: Record<FilterTyp, OperatorOption[]> = {
 
 export const ABRUFARTEN: AbrufartOption[] = [
   { wert: 'alle', label: 'Alle Werte' },
-  { wert: 'haeufigste', label: 'Haeufigste Werte' },
+  { wert: 'haeufigste', label: 'Häufigste Werte' },
   { wert: 'anomalien', label: 'Anomalien' },
 ];
 

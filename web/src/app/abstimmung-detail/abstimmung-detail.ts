@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AbstimmungDetail } from '../abstimmung';
 import { AbstimmungService } from '../abstimmung.service';
 import { FilterKriterium, enthaelt, passtKriterium, spaltenwerte } from '../filter';
+import { ergebnisText } from '../person';
 import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 
 /** Abstimmungsseite mit Ergebnis je Fraktion und allen Einzelstimmen. */
@@ -32,7 +33,8 @@ export class AbstimmungDetailSeite implements OnInit {
   readonly nachnameWerte = spaltenwerte(this.stimmen, (s) => s.nachname);
   readonly vornameWerte = spaltenwerte(this.stimmen, (s) => s.vorname);
   readonly fraktionWerte = spaltenwerte(this.stimmen, (s) => s.fraktion);
-  readonly stimmeWerte = spaltenwerte(this.stimmen, (s) => s.ergebnis);
+  readonly stimmeWerte = spaltenwerte(this.stimmen, (s) => ergebnisText(s.ergebnis));
+  readonly ergebnisText = ergebnisText;
 
   readonly sichtbareStimmen = computed(() => {
     const suche = this.suche();
@@ -40,18 +42,20 @@ export class AbstimmungDetailSeite implements OnInit {
     return this.stimmen().filter(
       (s) =>
         (suche.trim() === '' ||
-          [s.nachname, s.vorname, s.fraktion, s.ergebnis].some((w) => enthaelt(w, suche))) &&
+          [s.nachname, s.vorname, s.fraktion, ergebnisText(s.ergebnis)].some((w) =>
+            enthaelt(w, suche),
+          )) &&
         passtKriterium(s.nachname, this.filterNachname(), 'text') &&
         passtKriterium(s.vorname, this.filterVorname(), 'text') &&
         passtKriterium(s.fraktion, this.filterFraktion(), 'text') &&
-        passtKriterium(s.ergebnis, this.filterStimme(), 'text'),
+        passtKriterium(ergebnisText(s.ergebnis), this.filterStimme(), 'text'),
     );
   });
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id <= 0) {
-      this.fehler.set('Ungueltige Abstimmungs-Id.');
+      this.fehler.set('Ungültige Abstimmungs-ID.');
       return;
     }
 
@@ -62,9 +66,7 @@ export class AbstimmungDetailSeite implements OnInit {
         this.laedt.set(false);
       },
       error: () => {
-        this.fehler.set(
-          'Die Abstimmung konnte nicht geladen werden. Laeuft die Api auf Port 5080?',
-        );
+        this.fehler.set('Die Abstimmung konnte nicht geladen werden. Läuft die API auf Port 5080?');
         this.laedt.set(false);
       },
     });

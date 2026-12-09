@@ -72,7 +72,7 @@ export class AbstimmungListe implements OnInit {
       },
       error: () => {
         this.fehler.set(
-          'Die Abstimmungen konnten nicht geladen werden. Laeuft die Api auf Port 5080?',
+          'Die Abstimmungen konnten nicht geladen werden. Läuft die API auf Port 5080?',
         );
         this.laedt.set(false);
       },

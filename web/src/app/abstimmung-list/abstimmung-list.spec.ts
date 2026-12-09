@@ -75,7 +75,7 @@ describe('AbstimmungListe', () => {
     expect(fixture.componentInstance.sichtbareAbstimmungen()).toEqual([]);
   });
 
-  it('zeigt einen Fehler, wenn die Api nicht erreichbar ist', () => {
+  it('zeigt einen Fehler, wenn die API nicht erreichbar ist', () => {
     const fixture = TestBed.createComponent(AbstimmungListe);
     fixture.detectChanges();
 

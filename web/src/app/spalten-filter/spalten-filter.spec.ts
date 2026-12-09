@@ -47,7 +47,7 @@ describe('SpaltenFilter', () => {
     expect(fixture.componentInstance.kriterium()).toBeNull();
   });
 
-  it('nutzt Enthaelt als Standardfilter', () => {
+  it('nutzt Enthält als Standardfilter', () => {
     const fixture = TestBed.createComponent(SpaltenFilter);
     fixture.componentRef.setInput('titel', 'Sitzung');
     fixture.componentRef.setInput('typ', 'zahl');
@@ -68,7 +68,7 @@ describe('SpaltenFilter', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Abrufart');
-    expect(text).toContain('Haeufigste Werte');
+    expect(text).toContain('Häufigste Werte');
     expect(text).toContain('Leeren');
     expect(text).not.toContain('Anwenden');
     expect(text).not.toContain('Schliessen');

@@ -77,7 +77,7 @@ describe('PersonList', () => {
     expect(fixture.componentInstance.sichtbarePersonen()).toEqual([merz]);
   });
 
-  it('zeigt eine Meldung, wenn die Api nicht erreichbar ist', () => {
+  it('zeigt eine Meldung, wenn die API nicht erreichbar ist', () => {
     fixture.detectChanges();
     httpMock.expectOne((r) => r.url === '/api/personen').error(new ProgressEvent('error'));
     fixture.detectChanges();

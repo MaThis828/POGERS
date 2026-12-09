@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { FilterKriterium, datumDeutsch, enthaelt, passtKriterium, spaltenwerte } from '../filter';
-import { PersonDetail, PersonStimme } from '../person';
+import { PersonDetail, PersonStimme, ergebnisText } from '../person';
 import { PersonService } from '../person.service';
 import { SpaltenFilter } from '../spalten-filter/spalten-filter';
 
@@ -34,8 +34,9 @@ export class PersonDetailSeite implements OnInit {
 
   readonly datumWerte = spaltenwerte(this.stimmen, (s) => datumDeutsch(s.datum));
   readonly titelWerte = spaltenwerte(this.stimmen, (s) => s.titel);
-  readonly stimmeWerte = spaltenwerte(this.stimmen, (s) => s.ergebnis);
-  readonly mehrheitWerte = spaltenwerte(this.stimmen, (s) => s.fraktionsmehrheit);
+  readonly stimmeWerte = spaltenwerte(this.stimmen, (s) => ergebnisText(s.ergebnis));
+  readonly mehrheitWerte = spaltenwerte(this.stimmen, (s) => ergebnisText(s.fraktionsmehrheit));
+  readonly ergebnisText = ergebnisText;
   readonly abweichendWerte = spaltenwerte(this.stimmen, (s) => (s.abweichend ? 'ja' : 'nein'));
 
   readonly sichtbareStimmen = computed(() => {
@@ -47,13 +48,17 @@ export class PersonDetailSeite implements OnInit {
 
       return (
         (suche.trim() === '' ||
-          [stimme.titel, datum, stimme.ergebnis, stimme.fraktionsmehrheit, abweichend].some((w) =>
-            enthaelt(w, suche),
-          )) &&
+          [
+            stimme.titel,
+            datum,
+            ergebnisText(stimme.ergebnis),
+            ergebnisText(stimme.fraktionsmehrheit),
+            abweichend,
+          ].some((w) => enthaelt(w, suche))) &&
         passtKriterium(stimme.datum, this.filterDatum(), 'datum') &&
         passtKriterium(stimme.titel, this.filterTitel(), 'text') &&
-        passtKriterium(stimme.ergebnis, this.filterStimme(), 'text') &&
-        passtKriterium(stimme.fraktionsmehrheit, this.filterMehrheit(), 'text') &&
+        passtKriterium(ergebnisText(stimme.ergebnis), this.filterStimme(), 'text') &&
+        passtKriterium(ergebnisText(stimme.fraktionsmehrheit), this.filterMehrheit(), 'text') &&
         passtKriterium(abweichend, this.filterAbweichend(), 'text')
       );
     });
@@ -62,7 +67,7 @@ export class PersonDetailSeite implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isInteger(id) || id <= 0) {
-      this.fehler.set('Ungueltige Personen-Id.');
+      this.fehler.set('Ungültige Personen-ID.');
       return;
     }
 
@@ -77,7 +82,7 @@ export class PersonDetailSeite implements OnInit {
         this.laedt.set(false);
       },
       error: () => {
-        this.fehler.set('Die Person konnte nicht geladen werden. Laeuft die Api auf Port 5080?');
+        this.fehler.set('Die Person konnte nicht geladen werden. Läuft die API auf Port 5080?');
         this.laedt.set(false);
       },
     });
