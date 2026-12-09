@@ -46,6 +46,15 @@ export class SpaltenFilter implements OnDestroy {
   readonly entwurfWert = signal('');
   readonly entwurfOperator = signal<FilterOperator>('enthaelt');
   readonly entwurfAbrufart = signal<Abrufart>('haeufigste');
+  readonly panelStil = signal<Record<string, string>>({});
+
+  private listenerAktiv = false;
+
+  private readonly positionAktualisieren = (): void => {
+    if (this.offen()) {
+      this.positionieren();
+    }
+  };
 
   readonly operatoren = computed(() => OPERATOREN[this.typ()]);
   readonly abrufarten = ABRUFARTEN;
@@ -84,6 +93,7 @@ export class SpaltenFilter implements OnDestroy {
 
   ngOnDestroy(): void {
     this.timerLoeschen();
+    this.listenerStoppen();
   }
 
   umschalten(): void {
@@ -96,7 +106,9 @@ export class SpaltenFilter implements OnDestroy {
     this.entwurfWert.set(kriterium?.wert ?? '');
     this.entwurfOperator.set(kriterium?.operator ?? this.operatoren()[0].wert);
     this.entwurfAbrufart.set(kriterium?.abrufart ?? 'haeufigste');
+    this.positionieren();
     this.offen.set(true);
+    this.listenerStarten();
   }
 
   wertGeaendert(wert: string): void {
@@ -152,6 +164,7 @@ export class SpaltenFilter implements OnDestroy {
 
   private schliessen(): void {
     this.offen.set(false);
+    this.listenerStoppen();
     this.anwenden();
   }
 
@@ -160,5 +173,45 @@ export class SpaltenFilter implements OnDestroy {
       clearTimeout(this.anwendenTimer);
       this.anwendenTimer = undefined;
     }
+  }
+
+  /** Positioniert das Panel am Viewport, damit es nicht vom Tabellen-Scrollbereich abgeschnitten wird. */
+  private positionieren(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const rahmen = this.element.nativeElement.getBoundingClientRect();
+    const schriftgroesse = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const abstand = 8;
+    const breite = Math.min(19 * schriftgroesse, window.innerWidth - abstand * 2);
+    let links = this.rechts() ? rahmen.right - breite : rahmen.left;
+    links = Math.min(Math.max(abstand, links), window.innerWidth - breite - abstand);
+
+    this.panelStil.set({
+      top: `${rahmen.bottom + abstand}px`,
+      left: `${links}px`,
+      width: `${breite}px`,
+    });
+  }
+
+  private listenerStarten(): void {
+    if (this.listenerAktiv || typeof window === 'undefined') {
+      return;
+    }
+
+    document.addEventListener('scroll', this.positionAktualisieren, true);
+    window.addEventListener('resize', this.positionAktualisieren);
+    this.listenerAktiv = true;
+  }
+
+  private listenerStoppen(): void {
+    if (!this.listenerAktiv || typeof window === 'undefined') {
+      return;
+    }
+
+    document.removeEventListener('scroll', this.positionAktualisieren, true);
+    window.removeEventListener('resize', this.positionAktualisieren);
+    this.listenerAktiv = false;
   }
 }
