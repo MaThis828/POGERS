@@ -80,17 +80,6 @@ jobs:
       - name: Test
         run: npm test -- --watch=false
 
-  dependency-review:
-    name: Dependency Review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: high
+  # Dependency Review ist bewusst nicht aktiv: Die Action setzt den GitHub
+  # Dependency Graph voraus. Nach Aktivierung unter Settings > Code security
+  # kann der Job mit actions/dependency-review-action@v4 ergaenzt werden.

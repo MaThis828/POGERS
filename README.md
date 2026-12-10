@@ -61,14 +61,14 @@ Bei jedem Pull Request und Push auf `main` laufen folgende Prüfungen:
 
 | Workflow | Prüft |
 |----------|-------|
-| `CI` | Backend bauen und testen, Frontend bauen und per Vitest testen, Dependency Review |
+| `CI` | Backend bauen und testen, Frontend bauen und per Vitest testen |
 | `CodeQL` | Statische Sicherheitsanalyse für C# und TypeScript |
 | `Security` | Semgrep, Gitleaks (Secrets), NuGet-/npm-Abhängigkeiten |
 | `Docker Compose` | Compose-Datei und Image-Build, ohne Deployment |
 
 Ein Deployment ist bewusst nicht eingerichtet; der Betrieb bleibt lokal per Docker Compose.
-Neue High-/Critical-Abhängigkeiten blockiert Dependency Review. Bestehende Findings werden
-in den Audit-Artefakten berichtet.
+Bestehende Abhängigkeits-Findings werden in den Audit-Artefakten berichtet; Dependabot
+schlägt regelmäßig Updates vor.
 
 ## Betrieb
 
