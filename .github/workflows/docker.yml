@@ -27,7 +27,7 @@ jobs:
       # Nur fuer die Pflicht-Variable in docker-compose.yml; wird nicht verwendet.
       DIP_API_KEY: dummy
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate compose file
         run: docker compose config
