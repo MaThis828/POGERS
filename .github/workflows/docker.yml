@@ -1,0 +1,36 @@
+name: Docker Compose
+
+# Prueft, ob die Compose-Datei gueltig ist und alle drei Images bauen.
+# Es wird nichts gestartet, gepusht oder deployed.
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'docker-compose.yml'
+      - 'Pogers.Api/**'
+      - 'Pogers.Core/**'
+      - 'Pogers.Infrastructure/**'
+      - 'Pogers.Worker/**'
+      - 'web/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compose Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Nur fuer die Pflicht-Variable in docker-compose.yml; wird nicht verwendet.
+      DIP_API_KEY: dummy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose file
+        run: docker compose config
+
+      - name: Build images
+        run: docker compose build
