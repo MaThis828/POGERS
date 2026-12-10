@@ -1,4 +1,9 @@
 # POGERS
+
+[![CI](https://github.com/MaThis828/POGERS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MaThis828/POGERS/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/MaThis828/POGERS/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/MaThis828/POGERS/actions/workflows/codeql.yml)
+[![Security](https://github.com/MaThis828/POGERS/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/MaThis828/POGERS/actions/workflows/security.yml)
+
 Ein Webservice, der die Transparenz der deutschen Politiklandschaft erhöht.
 
 Namentliche Abstimmungen des Bundestags mit dem Stimmverhalten jeder und jedes Abgeordneten, verknüpft
@@ -47,7 +52,23 @@ cd web && npm install && npm start
 
 ```bash
 dotnet test
+cd web && npm test -- --watch=false
 ```
+
+## Qualitätssicherung
+
+Bei jedem Pull Request und Push auf `main` laufen folgende Prüfungen:
+
+| Workflow | Prüft |
+|----------|-------|
+| `CI` | Backend bauen und testen, Frontend bauen und per Vitest testen |
+| `CodeQL` | Statische Sicherheitsanalyse für C# und TypeScript |
+| `Security` | Semgrep, Gitleaks (Secrets), NuGet-/npm-Abhängigkeiten |
+| `Docker Compose` | Compose-Datei und Image-Build, ohne Deployment |
+
+Ein Deployment ist bewusst nicht eingerichtet; der Betrieb bleibt lokal per Docker Compose.
+Bestehende Abhängigkeits-Findings werden in den Audit-Artefakten berichtet; Dependabot
+schlägt regelmäßig Updates vor.
 
 ## Betrieb
 

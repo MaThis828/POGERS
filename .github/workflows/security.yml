@@ -1,0 +1,141 @@
+name: Security
+
+# Statische Analyse, Secret-Scan und Abhaengigkeitspruefung.
+# Kein Deployment. Semgrep ist zunaechst report-only, CodeQL ist der blockierende SAST-Check.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SEMGREP_SEND_METRICS: 'off'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Semgrep
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install semgrep
+
+      # Report-only: bestehende Findings blockieren den Merge noch nicht.
+      # CodeQL ist der blockierende SAST-Check.
+      - name: Scan
+        continue-on-error: true
+        run: >
+          semgrep scan
+          --config auto
+          --severity ERROR
+          --metrics off
+          --exclude node_modules
+          --exclude bin
+          --exclude obj
+          --exclude dist
+          --json > semgrep.json
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: semgrep.json
+          if-no-files-found: ignore
+
+  gitleaks:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Persoenliches Repository: keine Lizenz noetig.
+      # Bei einer Organisation GITLEAKS_LICENSE als Secret hinterlegen.
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencies:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      # Bestehende NuGet-Findings werden berichtet, nicht blockiert.
+      - name: NuGet vulnerabilities
+        continue-on-error: true
+        run: dotnet list package --vulnerable --include-transitive | tee dotnet-vulnerable.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: web
+
+      # Produktionsabhaengigkeiten: kritische Findings blockieren.
+      - name: npm audit (production, critical)
+        run: npm audit --omit=dev --audit-level=critical
+        working-directory: web
+
+      # Vollstaendiger Report inklusive Dev-Abhaengigkeiten, nur als Artefakt.
+      - name: npm audit report
+        if: always()
+        run: npm audit --json > npm-audit.json || true
+        working-directory: web
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### Abhaengigkeitspruefung" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- NuGet: siehe Artefakt \`dotnet-vulnerable.txt\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- npm: siehe Artefakt \`web/npm-audit.json\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Neue High/Critical-Abhaengigkeiten blockiert Dependency Review im CI-Workflow." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: |
+            dotnet-vulnerable.txt
+            web/npm-audit.json
+          if-no-files-found: ignore
