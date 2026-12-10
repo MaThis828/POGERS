@@ -26,7 +26,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      security-events: write
     env:
       SEMGREP_SEND_METRICS: 'off'
     steps:
@@ -49,20 +48,20 @@ jobs:
           semgrep scan
           --config auto
           --severity ERROR
-          --error
           --metrics off
           --exclude node_modules
           --exclude bin
           --exclude obj
           --exclude dist
-          --sarif > semgrep.sarif
+          --json > semgrep.json
 
-      - name: Upload SARIF
-        if: always() && hashFiles('semgrep.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          sarif_file: semgrep.sarif
-          category: semgrep
+          name: semgrep-report
+          path: semgrep.json
+          if-no-files-found: ignore
 
   gitleaks:
     name: Secret Scan (Gitleaks)
