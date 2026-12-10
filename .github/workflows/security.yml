@@ -77,7 +77,7 @@ jobs:
 
       # Persoenliches Repository: keine Lizenz noetig.
       # Bei einer Organisation GITLEAKS_LICENSE als Secret hinterlegen.
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
